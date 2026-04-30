@@ -1,0 +1,10 @@
+py manage.py import_mseb_entry "C:\Users\sharad.u\Desktop\Utility_Basic\data.xlsx"
+
+
+venv\Scripts\activate
+
+py manage.py makemigrations
+
+py manage.py migrate
+
+py manage.py import_dg_entry "C:\Users\sharad.u\Desktop\Utility_Basic\data2.xlsx"

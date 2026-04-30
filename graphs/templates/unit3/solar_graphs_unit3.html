@@ -1,0 +1,998 @@
+{% extends "unit3/base3_graphs_unit3.html" %}
+{% load static %}
+
+{% block title %}
+Solar Unit-3 Graphs
+{% endblock %}
+
+{% block extra_css %}
+<style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            overflow-y: scroll;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            padding: 30px;
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 30px;
+            text-align: center;
+            font-size: 28px;
+        }
+
+        .page-header {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            margin-bottom: 30px;
+        }
+
+        .back-btn {
+            position: absolute;
+            left: 0;
+            background: #6c757d;
+            color: white;
+            padding: 8px 16px;
+            border-radius: 5px;
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .back-btn:hover {
+            background: #5a6268;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .filters-section {
+            background: #f5f6fa;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 30px;
+            border-left: 4px solid #FFC107;
+        }
+
+        .filter-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+
+        .filter-row:last-child {
+            margin-bottom: 0;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        label {
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+
+        input[type="date"],
+        select {
+            padding: 10px 12px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 14px;
+            transition: all 0.3s ease;
+        }
+
+        input[type="date"]:focus,
+        select:focus {
+            outline: none;
+            border-color: #FFC107;
+            box-shadow: 0 0 0 3px rgba(255, 193, 7, 0.1);
+        }
+
+        button {
+            padding: 10px 20px;
+            background: #FFC107;
+            color: #333;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 14px;
+            transition: all 0.3s ease;
+        }
+
+        button:hover {
+            background: #FFB300;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(255, 193, 7, 0.4);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        .graph-section {
+            margin-top: 30px;
+        }
+
+        .graph-title {
+            font-size: 20px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #FFC107;
+        }
+
+        .chart-container {
+            position: relative;
+            width: 100%;
+            height: 400px;
+            margin: 20px 0;
+            background: white;
+            border-radius: 8px;
+            padding: 15px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        canvas {
+            max-height: 400px;
+        }
+
+        .graph-info {
+            background: #fffbeb;
+            border-left: 4px solid #FFC107;
+            padding: 15px;
+            border-radius: 5px;
+            margin-top: 15px;
+            font-size: 14px;
+            color: #333;
+        }
+
+        .time-period-info {
+            background: #fff8e1;
+            border-left: 4px solid #ffc107;
+            padding: 10px 15px;
+            border-radius: 5px;
+            margin-bottom: 15px;
+            font-size: 13px;
+            color: #666;
+        }
+
+        .no-data {
+            text-align: center;
+            padding: 40px;
+            color: #999;
+            font-size: 16px;
+        }
+
+        .comparison-section {
+            background: #fef9e7;
+            padding: 20px;
+            border-radius: 8px;
+            margin-top: 30px;
+            border-left: 4px solid #FFC107;
+        }
+
+        .comparison-header {
+            font-size: 18px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .comparison-controls {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .comparison-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+            background: white;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .comparison-table thead {
+            background: #FFC107;
+            color: #333;
+        }
+
+        .comparison-table th,
+        .comparison-table td {
+            padding: 12px 15px;
+            text-align: left;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        .comparison-table tbody tr:hover {
+            background: #f5f6fa;
+        }
+
+        .comparison-table tbody tr:last-child td {
+            border-bottom: none;
+        }
+
+        .remove-btn {
+            background: #ff6b6b;
+            color: white;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+            transition: all 0.3s ease;
+        }
+
+        .remove-btn:hover {
+            background: #ee5a52;
+            transform: scale(1.05);
+        }
+
+        .add-btn {
+            padding: 10px 20px;
+            background: #FFB300;
+            color: #333;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 14px;
+            transition: all 0.3s ease;
+        }
+
+        .add-btn:hover {
+            background: #FFA000;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(255, 193, 7, 0.4);
+        }
+
+        .add-btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .comparison-chart-container {
+            position: relative;
+            width: 100%;
+            height: 400px;
+            margin: 20px 0;
+            background: white;
+            border-radius: 8px;
+            padding: 15px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .empty-table-msg {
+            text-align: center;
+            padding: 30px;
+            color: #999;
+            font-size: 14px;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 20px;
+            }
+
+            h1 {
+                font-size: 22px;
+            }
+
+            .filter-row {
+                grid-template-columns: 1fr;
+            }
+
+            button {
+                width: 100%;
+            }
+
+            .chart-container {
+                height: 300px;
+            }
+        }
+    </style>
+{% endblock %}
+
+{% block content %}
+    <div class="container">
+        <div class="page-header">
+            <a href="{% url 'solar_unit3' %}" class="back-btn">← Back to Solar Unit-3</a>
+            <h1>☀️ Solar Unit-3 Graphs & Analytics</h1>
+        </div>
+
+        <form method="GET" class="filters-section">
+            <div class="filter-row">
+                <div class="form-group">
+                    <label for="start_date">📅 Start Date</label>
+                    <input type="date" id="start_date" name="start_date" value="{{ start_date }}" required>
+                </div>
+                <div class="form-group">
+                    <label for="end_date">📅 End Date</label>
+                    <input type="date" id="end_date" name="end_date" value="{{ end_date }}" required>
+                </div>
+                <div class="form-group">
+                    <label for="time_period">📈 Time Period</label>
+                    <select id="time_period" name="time_period" required>
+                        <option value="day" {% if time_period == 'day' %}selected{% endif %}>Daily View</option>
+                        <option value="month" {% if time_period == 'month' %}selected{% endif %}>Monthly View</option>
+                        <option value="quarter-1" {% if time_period == 'quarter-1' %}selected{% endif %}>Quarter-1 (Apr-Jun)</option>
+                        <option value="quarter-2" {% if time_period == 'quarter-2' %}selected{% endif %}>Quarter-2 (Jul-Sep)</option>
+                        <option value="quarter-3" {% if time_period == 'quarter-3' %}selected{% endif %}>Quarter-3 (Oct-Dec)</option>
+                        <option value="quarter-4" {% if time_period == 'quarter-4' %}selected{% endif %}>Quarter-4 (Jan-Mar)</option>
+                        <option value="year" {% if time_period == 'year' %}selected{% endif %}>Yearly View</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="filter-row">
+                <div class="form-group">
+                    <label for="graph">📊 Select Graph</label>
+                    <select id="graph" name="graph" required>
+                        <option value="solar_electricity_generated_kwh" {% if selected_graph == 'solar_electricity_generated_kwh' %}selected{% endif %}>Solar Electricity Generated (kWh)</option>
+                        <option value="solar_specific_yield" {% if selected_graph == 'solar_specific_yield' %}selected{% endif %}>Solar Specific Yield (kWh/kWp)</option>
+                        <option value="expected_solar_generation_kwh" {% if selected_graph == 'expected_solar_generation_kwh' %}selected{% endif %}>Expected Solar Generation (kWh)</option>
+                        <option value="solar_generation_yield_pct" {% if selected_graph == 'solar_generation_yield_pct' %}selected{% endif %}>Solar Generation Yield (%)</option>
+                        <option value="co2_emissions_prevented_tco2_mwh" {% if selected_graph == 'co2_emissions_prevented_tco2_mwh' %}selected{% endif %}>CO2 Emissions Prevented (tCO₂/MWh)</option>
+                        <option value="generation_status" {% if selected_graph == 'generation_status' %}selected{% endif %}>Generation Status</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>&nbsp;</label>
+                    <button type="submit">🔄 Apply Filters</button>
+                </div>
+            </div>
+
+            <div class="time-period-info">
+                ℹ️ Showing data in <strong>{{ time_period|upper }}</strong> aggregation from <strong>{{ start_date }}</strong> to <strong>{{ end_date }}</strong>
+            </div>
+        </form>
+
+        <div class="graph-section">
+            <h2 class="graph-title">{{ graph_config.title }}</h2>
+
+            {% if current_graph_data %}
+                <div class="chart-container">
+                    <canvas id="myChart"></canvas>
+                </div>
+
+                <div class="graph-info">
+                    <strong>Unit:</strong> {{ graph_config.label }}<br>
+                    <strong>Time Period:</strong> {{ time_period|upper }}<br>
+                    <strong>Data Points:</strong> {{ current_graph_data|length }}
+                </div>
+            {% else %}
+                <div class="no-data">
+                    📭 No data available for the selected date range
+                </div>
+            {% endif %}
+        </div>
+
+        <!-- Comparison Section -->
+        <div class="comparison-section">
+            <div class="comparison-header">
+                🔄 Data Comparison Tool
+            </div>
+
+            <div class="comparison-controls">
+                <div class="form-group">
+                    <label for="comparison_graph">📈 Select Graph</label>
+                    <select id="comparison_graph" required>
+                        <option value="solar_electricity_generated_kwh">Solar Electricity Generated (kWh)</option>
+                        <option value="solar_specific_yield">Solar Specific Yield (kWh/kWp)</option>
+                        <option value="expected_solar_generation_kwh">Expected Solar Generation (kWh)</option>
+                        <option value="solar_generation_yield_pct">Solar Generation Yield (%)</option>
+                        <option value="co2_emissions_prevented_tco2_mwh">CO2 Emissions Prevented (tCO₂/MWh)</option>
+                        <option value="generation_status">Generation Status</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="comparison_type">📋 Comparison Type</label>
+                    <select id="comparison_type" required>
+                        <option value="">-- Select Comparison Type --</option>
+                        <option value="day">By Day</option>
+                        <option value="week">By Week</option>
+                        <option value="month">By Month</option>
+                        <option value="quarter">By Quarter</option>
+                        <option value="year">By Year</option>
+                    </select>
+                </div>
+
+                <div class="form-group" id="dropdown_entry_group">
+                    <label for="comparison_entry">📊 Available Entries</label>
+                    <select id="comparison_entry" required disabled>
+                        <option value="">-- First select comparison type --</option>
+                    </select>
+                </div>
+
+                <div class="form-group" id="date_entry_group" style="display: none;">
+                    <label for="comparison_date">📅 Select Date</label>
+                    <input type="date" id="comparison_date" required disabled>
+                </div>
+
+                <div class="form-group">
+                    <label>&nbsp;</label>
+                    <button type="button" class="add-btn" id="add_comparison_btn" disabled onclick="addComparisonEntry()">➕ Add to Comparison</button>
+                </div>
+
+                <div class="form-group" style="grid-column: 1 / -1;">
+                    <small style="color: #666; font-style: italic;">💡 Tip: You can add entries from different period types (e.g., a day, a week, AND a month in the same comparison)</small>
+                </div>
+            </div>
+
+            <!-- Comparison Table -->
+            <table class="comparison-table" id="comparison_table">
+                <thead>
+                    <tr>
+                        <th>Metric</th>
+                        <th>Period</th>
+                        <th>Period Type</th>
+                        <th>Value</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody id="comparison_tbody">
+                    <tr class="empty-table-msg" id="empty_msg">
+                        <td colspan="5">No entries selected. Add entries above to compare.</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <!-- Comparison Chart -->
+            {% if current_graph_data %}
+            <div class="comparison-chart-container">
+                <canvas id="comparisonChart"></canvas>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+{% endblock %}
+
+{% block extra_js %}
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2"></script>
+    <script>
+        // Global comparison data and functions
+        const comparisonData = {
+            entries: [],
+            charts: {}
+        };
+
+        function getCookie(name) {
+            let cookieValue = null;
+            if (document.cookie && document.cookie !== '') {
+                const cookies = document.cookie.split(';');
+                for (let i = 0; i < cookies.length; i++) {
+                    const cookie = cookies[i].trim();
+                    if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                        break;
+                    }
+                }
+            }
+            return cookieValue;
+        }
+
+        function hexToRgba(hex, alpha) {
+            const r = parseInt(hex.slice(1, 3), 16);
+            const g = parseInt(hex.slice(3, 5), 16);
+            const b = parseInt(hex.slice(5, 7), 16);
+            return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+        }
+
+        function fetchAvailableEntries(comparisonType) {
+            const comparisonEntrySelect = document.getElementById('comparison_entry');
+            const formData = new FormData();
+            formData.append('comparison_type', comparisonType);
+
+            fetch('?action=get_available_entries', {
+                method: 'POST',
+                body: formData,
+                headers: {
+                    'X-CSRFToken': getCookie('csrftoken')
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.entries) {
+                    comparisonEntrySelect.innerHTML = '<option value="">-- Select Entry --</option>';
+                    data.entries.forEach(entry => {
+                        const option = document.createElement('option');
+                        option.value = entry.value;
+                        option.textContent = entry.label;
+                        comparisonEntrySelect.appendChild(option);
+                    });
+                }
+            })
+            .catch(error => console.error('Error fetching entries:', error));
+        }
+
+        function addComparisonEntry() {
+            const comparisonType = document.getElementById('comparison_type').value;
+            const selectedGraph = document.getElementById('comparison_graph').value;
+            
+            if (!comparisonType) {
+                alert('Please select comparison type');
+                return;
+            }
+
+            let entryLabel, entryValue;
+            
+            if (comparisonType === 'day') {
+                const comparisonDate = document.getElementById('comparison_date');
+                if (!comparisonDate.value) {
+                    alert('Please select a date');
+                    return;
+                }
+                entryValue = comparisonDate.value;
+                entryLabel = new Date(comparisonDate.value).toLocaleDateString('en-US', { 
+                    weekday: 'short', 
+                    year: 'numeric', 
+                    month: 'short', 
+                    day: 'numeric' 
+                });
+            } else {
+                const selectedEntry = document.getElementById('comparison_entry');
+                if (!selectedEntry.value) {
+                    alert('Please select an entry');
+                    return;
+                }
+                entryValue = selectedEntry.value;
+                entryLabel = selectedEntry.options[selectedEntry.selectedIndex].text;
+            }
+
+            const graphLabel = document.getElementById('comparison_graph').options[document.getElementById('comparison_graph').selectedIndex].text;
+            const entryId = `${entryValue}_${selectedGraph}_${Date.now()}`;
+
+            if (comparisonData.entries.some(e => e.value === entryValue && e.graph === selectedGraph)) {
+                alert('This entry with this graph is already in the comparison table');
+                return;
+            }
+
+            comparisonData.entries.push({
+                id: entryId,
+                type: comparisonType,
+                label: entryLabel,
+                value: entryValue,
+                graph: selectedGraph,
+                graphLabel: graphLabel
+            });
+
+            console.log('Entry added:', { type: comparisonType, label: entryLabel, value: entryValue, graph: selectedGraph });
+            console.log('Total entries:', comparisonData.entries);
+
+            updateComparisonTable();
+            fetchComparisonData();
+        }
+
+        function removeComparisonEntry(entryId) {
+            comparisonData.entries = comparisonData.entries.filter(e => e.id !== entryId);
+            updateComparisonTable();
+            if (comparisonData.entries.length > 0) {
+                fetchComparisonData();
+            } else {
+                destroyComparisonChart();
+            }
+        }
+
+        function updateComparisonTable() {
+            const tbody = document.getElementById('comparison_tbody');
+            
+            const periodTypeLabels = {
+                'day': 'Day',
+                'week': 'Week',
+                'month': 'Month',
+                'quarter': 'Quarter',
+                'year': 'Year'
+            };
+
+            if (comparisonData.entries.length === 0) {
+                tbody.innerHTML = '<tr class="empty-table-msg" id="empty_msg"><td colspan="5">No entries selected. Add entries above to compare.</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = '';
+
+            comparisonData.entries.forEach((entry) => {
+                const row = tbody.insertRow();
+                const formattedValue = parseFloat(entry.value).toLocaleString('en-US', {maximumFractionDigits: 2});
+                row.innerHTML = `
+                    <td>${entry.graphLabel}</td>
+                    <td><strong>${entry.label}</strong></td>
+                    <td><span style="background: #e0e0e0; padding: 3px 8px; border-radius: 3px; font-size: 12px;">${periodTypeLabels[entry.type] || entry.type}</span></td>
+                    <td><strong>${formattedValue}</strong></td>
+                    <td><button class="remove-btn" onclick="removeComparisonEntry('${entry.id}')">✕ Remove</button></td>
+                `;
+            });
+        }
+
+        function fetchComparisonData() {
+            const formData = new FormData();
+            console.log('DEBUG: Sending entries:', comparisonData.entries);
+            console.log('DEBUG: Number of entries:', comparisonData.entries.length);
+            formData.append('comparison_entries', JSON.stringify(comparisonData.entries));
+
+            fetch('?action=get_comparison_data', {
+                method: 'POST',
+                body: formData,
+                headers: {
+                    'X-CSRFToken': getCookie('csrftoken')
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                console.log('DEBUG: Received response:', data);
+                if (data.success) {
+                    console.log('DEBUG: Number of comparison_data items returned:', data.comparison_data.length);
+                    console.log('DEBUG: Comparison data:', data.comparison_data);
+                    
+                    data.comparison_data.forEach((responseItem) => {
+                        const matchingEntry = comparisonData.entries.find(entry =>
+                            entry.label === responseItem.label &&
+                            entry.graph === responseItem.graph &&
+                            entry.type === responseItem.periodType
+                        );
+                        
+                        if (matchingEntry) {
+                            console.log(`DEBUG: Matched entry "${matchingEntry.label}" with value ${responseItem.value}`);
+                            matchingEntry.value = responseItem.value;
+                        } else {
+                            console.log(`DEBUG: Could not find matching entry for "${responseItem.label}" (graph: ${responseItem.graph}, type: ${responseItem.periodType})`);
+                        }
+                    });
+                    
+                    console.log('DEBUG: Updated entries:', comparisonData.entries);
+                    updateComparisonTable();
+                    updateComparisonChart();
+                } else {
+                    alert('Error fetching comparison data: ' + (data.error || 'Unknown error'));
+                    console.error('Error:', data.error);
+                }
+            })
+            .catch(error => {
+                console.error('Error fetching comparison data:', error);
+                alert('Error fetching comparison data');
+            });
+        }
+
+        function updateComparisonChart() {
+            const ctx = document.getElementById('comparisonChart');
+            if (!ctx) return;
+
+            if (comparisonData.charts.comparison) {
+                comparisonData.charts.comparison.destroy();
+            }
+
+            const comparisonChartData = comparisonData.entries;
+            
+            if (comparisonChartData.length === 0) {
+                return;
+            }
+
+            const colors = [
+                '#FFC107', '#FFB300', '#FF9800', '#FF6F00', '#F57C00',
+                '#00BCD4', '#0097A7', '#00838F', '#006064', '#004D40'
+            ];
+
+            const periodTypeLabels = {
+                'day': 'Day',
+                'week': 'Week',
+                'month': 'Month',
+                'quarter': 'Quarter',
+                'year': 'Year'
+            };
+
+            const labels = comparisonChartData.map(item => {
+                const periodType = periodTypeLabels[item.type] || item.type || 'Unknown';
+                return `${item.graphLabel}\n${item.label}\n${periodType}`;
+            });
+            const values = comparisonChartData.map(item => item.value);
+            const backgroundColor = labels.map((_, index) => colors[index % colors.length]);
+            const borderColor = labels.map((_, index) => colors[index % colors.length]);
+
+            console.log('DEBUG: Creating chart with', values.length, 'bars');
+            console.log('DEBUG: Chart labels:', labels);
+            console.log('DEBUG: Chart values:', values);
+
+            Chart.register(ChartDataLabels);
+
+            comparisonData.charts.comparison = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Comparison Values',
+                        data: values,
+                        backgroundColor: backgroundColor,
+                        borderColor: borderColor,
+                        borderWidth: 2,
+                        borderRadius: 5,
+                        hoverBackgroundColor: labels.map((_, index) => {
+                            const color = colors[index % colors.length];
+                            return hexToRgba(color, 0.8);
+                        })
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    layout: {
+                        padding: {
+                            bottom: 80,
+                            left: 20,
+                            right: 20,
+                            top: 50
+                        }
+                    },
+                    plugins: {
+                        datalabels: {
+                            display: false,
+                            anchor: 'end',
+                            align: 'top',
+                            offset: 15,
+                            font: { size: 12, weight: 'bold' },
+                            color: '#333',
+                            formatter: function(value) {
+                                return parseFloat(value).toLocaleString('en-US', {maximumFractionDigits: 2});
+                            }
+                        },
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            backgroundColor: 'rgba(0, 0, 0, 0.8)',
+                            padding: 12,
+                            titleFont: { size: 14, weight: 'bold' },
+                            bodyFont: { size: 13 },
+                            cornerRadius: 4,
+                            displayColors: false,
+                            callbacks: {
+                                title: function(context) {
+                                    return context[0].label.replace(/\n/g, ' | ');
+                                },
+                                label: function(context) {
+                                    const value = context.parsed.y;
+                                    return 'Value: ' + parseFloat(value).toLocaleString('en-US', {maximumFractionDigits: 2});
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: 'Values',
+                                font: { size: 14, weight: 'bold' }
+                            },
+                            grid: {
+                                drawBorder: true,
+                                color: 'rgba(0, 0, 0, 0.08)',
+                                drawTicks: true
+                            },
+                            ticks: {
+                                font: { size: 13, weight: '500' },
+                                padding: 10,
+                                color: '#333',
+                                callback: function(value) {
+                                    return parseFloat(value).toLocaleString('en-US', {maximumFractionDigits: 2});
+                                }
+                            }
+                        },
+                        x: {
+                            title: {
+                                display: true,
+                                text: 'Comparison Entries',
+                                font: { size: 14, weight: 'bold' }
+                            },
+                            grid: {
+                                display: false,
+                                drawBorder: true,
+                                drawTicks: false
+                            },
+                            ticks: {
+                                font: { size: 12, weight: '600' },
+                                padding: 25,
+                                color: '#333',
+                                maxRotation: 0,
+                                minRotation: 0
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function destroyComparisonChart() {
+            if (comparisonData.charts.comparison) {
+                comparisonData.charts.comparison.destroy();
+                comparisonData.charts.comparison = null;
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            const labels = {{ labels|safe }};
+            const data = {{ current_graph_data|safe }};
+            const graphConfig = {
+                title: '{{ graph_config.title }}',
+                label: '{{ graph_config.label }}',
+                color: '{{ graph_config.color }}'
+            };
+
+            if (data.length > 0) {
+                const ctx = document.getElementById('myChart').getContext('2d');
+                
+                const graphType = '{{ selected_graph }}';
+                let chartType = 'line';
+                
+                if (graphType === 'solar_electricity_generated_kwh' || 
+                    graphType === 'expected_solar_generation_kwh' ||
+                    graphType === 'solar_specific_yield') {
+                    chartType = 'bar';
+                }
+
+                const startDate = document.querySelector('input[name="start_date"]')?.value || '{{ start_date }}';
+                const endDate = document.querySelector('input[name="end_date"]')?.value || '{{ end_date }}';
+                const timePeriod = '{{ time_period }}'.toUpperCase();
+
+                Chart.register(ChartDataLabels);
+
+                const chart = new Chart(ctx, {
+                    type: chartType,
+                    data: {
+                        labels: labels,
+                        datasets: [{
+                            label: graphConfig.label,
+                            data: data,
+                            borderColor: graphConfig.color,
+                            backgroundColor: chartType === 'bar' ? graphConfig.color : hexToRgba(graphConfig.color, 0.1),
+                            borderWidth: 2,
+                            fill: chartType === 'line',
+                            tension: 0.4,
+                            pointBackgroundColor: graphConfig.color,
+                            pointBorderColor: '#fff',
+                            pointBorderWidth: 2,
+                            pointRadius: 5,
+                            pointHoverRadius: 7,
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            datalabels: {
+                                display: false,
+                                anchor: 'end',
+                                align: 'top',
+                                offset: 10,
+                                font: { size: 11, weight: 'bold' },
+                                color: '#333',
+                                formatter: function(value) {
+                                    return parseFloat(value).toLocaleString('en-US', {maximumFractionDigits: 2});
+                                }
+                            },
+                            legend: {
+                                display: true,
+                                labels: {
+                                    font: { size: 14 },
+                                    padding: 15,
+                                    usePointStyle: true,
+                                }
+                            },
+                            tooltip: {
+                                backgroundColor: 'rgba(0, 0, 0, 0.8)',
+                                padding: 12,
+                                titleFont: { size: 14 },
+                                bodyFont: { size: 13 },
+                                cornerRadius: 5,
+                            }
+                        },
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                grid: {
+                                    drawBorder: false,
+                                    color: 'rgba(0, 0, 0, 0.05)',
+                                },
+                                ticks: {
+                                    font: { size: 12 },
+                                    padding: 8,
+                                }
+                            },
+                            x: {
+                                grid: {
+                                    display: false,
+                                },
+                                ticks: {
+                                    font: { size: 12 },
+                                    padding: 8,
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+
+            function hexToRgba(hex, alpha) {
+                const r = parseInt(hex.slice(1, 3), 16);
+                const g = parseInt(hex.slice(3, 5), 16);
+                const b = parseInt(hex.slice(5, 7), 16);
+                return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+            }
+
+            const comparisonTypeSelect = document.getElementById('comparison_type');
+            const comparisonEntrySelect = document.getElementById('comparison_entry');
+            const comparisonDate = document.getElementById('comparison_date');
+            const dropdownEntryGroup = document.getElementById('dropdown_entry_group');
+            const dateEntryGroup = document.getElementById('date_entry_group');
+            const addComparisonBtn = document.getElementById('add_comparison_btn');
+
+            if (comparisonTypeSelect) {
+                comparisonTypeSelect.addEventListener('change', function() {
+                    if (this.value === 'day') {
+                        dropdownEntryGroup.style.display = 'none';
+                        dateEntryGroup.style.display = 'flex';
+                        comparisonEntrySelect.disabled = true;
+                        comparisonDate.disabled = false;
+                        addComparisonBtn.disabled = true;
+                        comparisonDate.value = '';
+                    } else if (this.value) {
+                        dateEntryGroup.style.display = 'none';
+                        dropdownEntryGroup.style.display = 'flex';
+                        fetchAvailableEntries(this.value);
+                        comparisonEntrySelect.disabled = false;
+                        comparisonDate.disabled = true;
+                        addComparisonBtn.disabled = false;
+                    } else {
+                        dropdownEntryGroup.style.display = 'flex';
+                        dateEntryGroup.style.display = 'none';
+                        comparisonEntrySelect.disabled = true;
+                        comparisonDate.disabled = true;
+                        addComparisonBtn.disabled = true;
+                        comparisonEntrySelect.innerHTML = '<option value="">-- First select comparison type --</option>';
+                    }
+                });
+
+                comparisonEntrySelect.addEventListener('change', function() {
+                    if (this.value) {
+                        addComparisonBtn.disabled = false;
+                    } else {
+                        addComparisonBtn.disabled = true;
+                    }
+                });
+
+                comparisonDate.addEventListener('change', function() {
+                    if (this.value) {
+                        addComparisonBtn.disabled = false;
+                    } else {
+                        addComparisonBtn.disabled = true;
+                    }
+                });
+            }
+        });
+    </script>
+{% endblock %}

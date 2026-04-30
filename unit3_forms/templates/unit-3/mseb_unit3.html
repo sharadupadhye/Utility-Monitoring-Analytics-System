@@ -1,0 +1,2078 @@
+{% extends "unit-3/base3.html" %}
+{% load static %}
+
+{% block content %}
+<style>
+:root {
+  /* refreshed color palette */
+  --primary-color: #0b5ed7; /* vivid blue */
+  --primary-600: #084db0;
+  --accent-color: #ffb86b; /* warm accent */
+  --accent-600: #f59e3b;
+  --muted-color: #6b7280; /* gray-600 */
+  --text-color: #0f1724;
+  --border-color: rgba(15,23,36,0.08);
+  --header-bg: linear-gradient(180deg, rgba(11,94,215,0.06), rgba(11,94,215,0.02));
+  --first-header-height: 32px; /* default, updated by JS on load/resize */
+  --select-col-width: 48px; /* width for selection column */
+}
+.page-wrap { background: #eef3fb; padding: 20px 15px; }
+.header { text-align: center; font-weight: 700; color: var(--primary-color); letter-spacing: 1px; margin-bottom: 14px; font-size: 1.4rem; }
+.table-container { max-height: 500px; overflow-y: auto; border: 1px solid var(--border-color); position: relative; }
+table { border-collapse: collapse; width: 100%; min-width: 1600px; text-align: center; font-size: 14px; }
+th, td { border: 1px solid var(--border-color); padding: 7px; white-space: nowrap; text-align: center; }
+
+.group-header th { 
+  background: var(--header-bg); 
+  font-weight: 700; 
+  text-transform: uppercase; 
+  color: var(--primary-color); 
+}
+
+/* ================================
+   FIX: Make BOTH HEADER ROWS STICKY
+   Excel-like freeze pane
+   ================================ */
+
+/* Remove old sticky behavior */
+thead tr:nth-child(1) th, 
+thead tr:nth-child(2) th { 
+  background: #f7f9ff;
+}
+
+/* First Header Row (Group Header) */
+thead tr.group-header th {
+  position: sticky;
+  top: 0;
+  z-index: 50;              /* stay above row 2 and body */
+  background: #eaf4ff;      /* opaque background so body doesn't show through */
+  box-shadow: 0 2px 6px rgba(11,94,215,0.06);
+}
+
+/* Second Header Row (Column Names) */
+thead tr:nth-child(2) th {
+  position: sticky;
+  top: var(--first-header-height); /* height set dynamically via JS */
+  z-index: 40;
+  background: #f7fbff;       /* slightly different opaque color */
+}
+
+/* ================================
+   Sticky left columns: selection + date
+   ================================ */
+/* Selection column (first column) - group header */
+thead tr.group-header th:first-child {
+  position: sticky;
+  left: 0;
+  top: 0; /* group header sits at top */
+  z-index: 52; /* above group header cells to ensure checkbox visible */
+  background: #eaf4ff;
+  width: var(--select-col-width);
+  min-width: var(--select-col-width);
+}
+
+/* Selection column (first column) - second header row */
+thead tr:nth-child(2) th:first-child {
+  position: sticky;
+  left: 0;
+  top: var(--first-header-height);
+  z-index: 42;
+  background: #f7fbff;
+  width: var(--select-col-width);
+  min-width: var(--select-col-width);
+}
+
+/* Date column (now second column) */
+thead tr:nth-child(2) th:nth-child(2),
+tbody tr td:nth-child(2) {
+  position: sticky;
+  left: var(--select-col-width);
+  top: var(--first-header-height);
+  z-index: 41;
+  background: #f7fbff;
+}
+
+/* Single-row tables: ensure header stays sticky when there's no group header */
+thead tr:not(.group-header) th {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  background: #eaf4ff;
+}
+
+thead tr:not(.group-header) th:first-child {
+  position: sticky;
+  left: 0;
+  top: 0;
+  z-index: 52;
+  background: #eaf4ff;
+}
+
+/* Body selection cells */
+tbody tr td:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 20;
+  background: white;
+  width: var(--select-col-width);
+  min-width: var(--select-col-width);
+}
+
+/* Ensure group header spacing for column spanning remains behind sticky cells */
+thead tr.group-header th { z-index: 12; }
+
+/* ================================ */
+
+tr:hover td { background: #f5faff; }
+input, select { border: 1px solid #bfcfe8; border-radius: 6px; padding: 4px 6px; font-size: 13px; background: white; text-align: center; }
+.add-row-btn { margin-top: 12px; padding: 8px 15px; border-radius: 6px; border: 2px solid var(--primary-color); color: var(--primary-color); background: white; transition: 0.3s; }
+.add-row-btn:hover { background: var(--primary-color); color: white; }
+
+.action-buttons button {
+  padding: 5px 8px;
+  margin: 2px;
+  border-radius: 5px;
+  border: 1px solid var(--primary-color);
+  background: white;
+  color: var(--primary-color);
+  font-size: 12px;
+  cursor: pointer;
+}
+.action-buttons button:hover { background: var(--primary-color); color: white; }
+
+.date-display { cursor:pointer; }
+.fy-custom { width:90px; display:none; }
+
+.table-buttons {
+  margin-top: 10px;
+  padding: 12px 14px;
+  background: linear-gradient(180deg, #f8fbff, #eef6ff);
+  /* keep controls below the table (non-sticky) */
+  position: static;
+  width: 100%;
+  max-width: 1200px;
+  margin-left: auto;
+  margin-right: auto;
+  border-top: 1px solid rgba(0,0,0,0.06);
+  box-shadow: 0 2px 10px rgba(14,42,84,0.04);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* Column filter icon and popup */
+.col-filter-icon{
+  margin-left:6px;
+  background:transparent;
+  border:1px solid rgba(15,23,36,0.06);
+  border-radius:4px;
+  padding:2px 6px;
+  cursor:pointer;
+}
+.col-filter-icon.active{ background: linear-gradient(180deg,#eef6ff,#e3f0ff); }
+.col-filter-popup{
+  position: absolute;
+  z-index: 12000;
+  background: white;
+  border: 1px solid rgba(0,0,0,0.12);
+  box-shadow: 0 8px 30px rgba(0,0,0,0.12);
+  padding:10px 12px;
+  border-radius:6px;
+  display:none;
+  min-width:220px;
+}
+.validation-spinner{ width:18px; height:18px; border:3px solid #e6eefc; border-top-color:var(--primary-color); border-radius:50%; display:inline-block; vertical-align:middle; margin-right:8px; animation:validation-spin 1s linear infinite; }
+@keyframes validation-spin{ from{transform:rotate(0deg);} to{transform:rotate(360deg);} }
+.col-filter-popup .row{ margin-bottom:8px; padding:6px 8px; }
+.hidden-by-date-col-filter{ display:none !important; }
+/* Ensure inputs inside popup don't overflow the popup width */
+.col-filter-popup input,
+.col-filter-popup select,
+.col-filter-popup textarea {
+  max-width: 100%;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+.col-filter-popup #value-filter-list { max-width:100%; }
+.col-filter-popup .value-filter-item { word-break:break-word; }
+/* Numeric popup spacing and active button styles */
+.col-filter-popup .numeric-sort-row { padding: 8px 8px; display:flex; gap:8px; }
+.col-filter-popup .numeric-range-row { padding: 8px 8px; display:flex; gap:8px; align-items:center; }
+.col-filter-popup .numeric-range-row input { width: 100px; }
+.col-filter-popup .numeric-active {
+  background: linear-gradient(180deg,#e6f0ff,#d6eaff) !important;
+  color: #084db0 !important;
+  border-color: #084db0 !important;
+  box-shadow: 0 4px 12px rgba(8,77,176,0.12) !important;
+}
+.table-buttons .tb-actions,
+.table-buttons .tb-datefilter,
+.table-buttons .tb-colfilter {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+.table-buttons button { margin: 0; }
+
+/* small inline filter inputs */
+.date-filter-input { padding: 8px 10px; border-radius: 8px; border: 1px solid #d6e4fb; margin: 0; background: white; min-width: 160px; }
+.col-filter-input { padding: 6px 8px; border-radius: 6px; border: 1px solid #bfcfe8; margin: 0 6px; width: 110px; }
+
+.filter-label { color: #3b557f; font-weight:600; margin-right:6px; font-size:13px }
+
+/* Visual styles for primary/secondary buttons */
+.btn-primary { background: var(--primary-color); color: white; border-color: var(--primary-color); }
+.btn-danger { background: #e74c3c; color: white; border-color: #e74c3c; }
+.btn-muted { background: #95a5a6; color: white; border-color: #95a5a6; }
+.btn-ghost { background: white; color: #2c3e50; border-color: #d0d8e6; }
+
+/* always arrange as three stacked rows: actions, date-filter, column-filter */
+/* Keep the three control rows centered at all sizes; media rules can be added later if needed */
+@media (min-width:1200px) {
+  /* At very wide widths keep the content centered but allow spacing */
+  .table-buttons { max-width: 1200px; }
+}
+
+/* Uniform button sizing and slightly larger, polished styles */
+.add-row-btn,
+.table-buttons .btn,
+.action-buttons button,
+.save-all-btn,
+.btn-primary,
+.btn-danger,
+.btn-muted,
+.btn-ghost {
+  padding: 8px 14px !important;
+  font-size: 14px !important;
+  line-height: 1;
+  min-width: 120px;
+  border-radius: 8px !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: transform .08s ease, box-shadow .12s ease, background-color .12s ease;
+  box-shadow: 0 2px 6px rgba(11,94,215,0.06);
+  border: 1px solid rgba(11,94,215,0.12);
+}
+
+/* Slightly smaller inline action buttons (keep height consistent) */
+.action-buttons button { min-width: 100px; padding: 7px 10px; }
+
+/* Primary / accent / danger / muted styles using the new palette */
+.btn-primary {
+  background: linear-gradient(180deg, var(--primary-color), var(--primary-600));
+  color: white !important;
+  border-color: rgba(6,65,152,0.9) !important;
+}
+.btn-primary:hover { transform: translateY(-1px); box-shadow: 0 6px 18px rgba(11,94,215,0.18); }
+
+.btn-danger {
+  background: linear-gradient(180deg, #ef4444, #d43f3f);
+  color: white !important;
+  border-color: rgba(228,77,77,0.9) !important;
+}
+.btn-danger:hover { transform: translateY(-1px); box-shadow: 0 6px 18px rgba(228,77,77,0.14); }
+
+.btn-muted {
+  background: linear-gradient(180deg, #e6e9ef, #dfe4eb);
+  color: var(--muted-color) !important;
+  border-color: rgba(99,102,106,0.12) !important;
+}
+.btn-muted:hover { transform: translateY(-1px); box-shadow: 0 6px 18px rgba(130,138,153,0.06); }
+
+.btn-ghost {
+  background: white !important;
+  color: var(--text-color) !important;
+  border-color: rgba(15,23,36,0.06) !important;
+}
+.btn-ghost:hover { transform: translateY(-1px); box-shadow: 0 6px 18px rgba(15,23,36,0.04); }
+
+/* Slight typography bump for filter labels to match new palette */
+.filter-label { color: var(--primary-600); font-weight:700; margin-right:8px; font-size:16px }
+
+/* Ensure spacing between table and controls */
+.table-container { margin-bottom: 12px; }
+/* column-range filter inputs */
+.col-filter-input { padding: 6px 8px; border-radius: 6px; border: 1px solid #bfcfe8; margin: 0 6px; width: 110px; }
+
+/* Inner wrapper for each control row (centers children) */
+.tb-row-inner { display:flex; gap:10px; align-items:center; justify-content:center; width:100%; }
+
+/* small Save All button */
+.save-all-btn {
+  margin-left: 12px;
+  padding: 8px 14px;
+  border-radius: 6px;
+  border: 2px solid #2d8f2d;
+  background: white;
+  color: #2d8f2d;
+  cursor: pointer;
+}
+
+.status-working { background-color: #4CAF50; color: white; }
+.status-weekoff { background-color: #FFA500; color: white; }
+.status-holiday { background-color: #F44336; color: white; }
+.status-production_off { background-color: #FFEB3B; color: black; }
+.status-production_on { background-color: #2196F3; color: white; }
+
+/* Remark column styling (use class col-remark on the TD) */
+  /* Stronger override for remark column to win over general nth-child widths */
+  table.mseb-table thead th.col-remark,
+  table.mseb-table tbody td.col-remark {
+    width: 430px !important; /* increased by ~50% */
+    min-width: 280px !important;
+  }
+  .mseb-table td.col-remark input {
+    width: calc(100% - 16px) !important;
+    box-sizing: border-box;
+    padding: 6px 8px !important;
+  }
+
+/* Set width for columns 4 to 23.
+   Scope to the second header row and tbody rows so counting isn't affected
+   by the grouped (colspan) header above. This is more robust across browsers.
+   NOTE: we added a selection column at the start so indices shift by +1 */
+thead tr:nth-child(2) th:nth-child(n+5):nth-child(-n+24),
+tbody tr td:nth-child(n+5):nth-child(-n+24) {
+  width: 100px;
+  min-width: 100px;
+}
+
+/* Set input width inside those body columns */
+tbody tr td:nth-child(n+5):nth-child(-n+24) input {
+  width: 100px !important;
+}
+
+/* Override for remark input to fill the remark column (more specific, placed after the generic rule) */
+table.mseb-table tbody tr td.col-remark input {
+  width: calc(100% - 16px) !important;
+  box-sizing: border-box;
+  padding: 6px 8px !important;
+}
+
+/* Highlight row while editing: make entire row yellow (restore previous behavior) */
+.editing-row td {
+  background-color: #fff8b3 !important;
+}
+
+.selected-row td { background-color: #ffecec !important; }
+/* Hidden rows when filtering to selected rows only */
+.hidden-by-filter { display: none !important; }
+.hidden-by-date-filter { display: none !important; }
+.hidden-by-col-filter { display: none !important; }
+
+/* Read-only look */
+input[disabled], select[disabled] {
+  background: #fafbfd;
+  color: #333;
+}
+
+ /* Column coloring: morning cells (including remark) -> light yellow; recorded/PF/CO2 cells -> light grey */
+ .mseb-table td.col-morning { background-color: #faf8e2ff !important; }
+ .mseb-table td.col-recorded { background-color: #f2f2f2 !important; }
+ /* keep inputs' own background so input appearance remains unchanged */
+.mseb-table td.col-morning input { color: #000 !important; }
+/* Make recorded-column inputs transparent so the cell background is visible
+   (covers normal, disabled and readonly inputs). */
+.mseb-table td.col-recorded input,
+.mseb-table td.col-recorded input[disabled],
+.mseb-table td.col-recorded input[readonly] {
+  background-color: transparent;
+  color: #000;
+}
+
+/* While a row is in edit mode, force the TD cell backgrounds to yellow
+   from KVAH morning through CO2 so the entire editing area appears active.
+   Inputs are made transparent so the TD background shows through. */
+.mseb-table tr.editing-row td { background-color: #fff8b3 !important; }
+.mseb-table tr.editing-row td.col-morning,
+.mseb-table tr.editing-row td.col-recorded { background-color: #fff8b3 !important; }
+.mseb-table tr.editing-row td.col-morning input,
+.mseb-table tr.editing-row td.col-recorded input,
+.mseb-table tr.editing-row td.col-morning input[readonly],
+.mseb-table tr.editing-row td.col-recorded input[readonly],
+.mseb-table tr.editing-row td.col-morning input[disabled],
+.mseb-table tr.editing-row td.col-recorded input[disabled] {
+  background: transparent;
+  color: #000;
+  box-shadow: none;
+}
+
+/* Ensure factory status color is visible even when the select is disabled (view mode)
+   Use higher-specificity selector so it overrides the generic disabled look above. */
+select.status-working[disabled] {
+  background-color: #4CAF50 !important;
+  color: #fff !important;
+  border-color: #4CAF50 !important;
+}
+select.status-weekoff[disabled] {
+  background-color: #FFA500 !important;
+  color: #fff !important;
+  border-color: #FFA500 !important;
+}
+select.status-holiday[disabled] {
+  background-color: #F44336 !important;
+  color: #fff !important;
+  border-color: #F44336 !important;
+}
+select.status-production_off[disabled] {
+  background-color: #FFEB3B !important;
+  color: #000 !important;
+  border-color: #FFEB3B !important;
+}
+select.status-production_on[disabled] {
+  background-color: #2196F3 !important;
+  color: #fff !important;
+  border-color: #2196F3 !important;
+}
+
+    /* Center-align table content, inputs, selects and action rows */
+    .mseb-table thead th,
+    .mseb-table tbody td {
+      text-align: center !important;
+      vertical-align: middle !important;
+    }
+
+    /* Center inputs and selects inside table cells */
+    .mseb-table input[type="number"],
+    .mseb-table input[type="text"],
+    .mseb-table input[type="date"],
+    .mseb-table select,
+    .mseb-table textarea {
+      text-align: center;
+      margin-left: auto;
+      margin-right: auto;
+      display: block;
+    }
+
+    /* Center action / filter bar rows */
+    .table-buttons,
+    .tb-actions,
+    .tb-datefilter,
+    .tb-colfilter {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    /* Center utility buttons */
+    .table-buttons .btn,
+    .tb-actions .btn,
+    .tb-datefilter .btn,
+    .tb-colfilter .btn {
+      margin: 0;
+    }
+
+    /* Center checkbox column content */
+    .select-col {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    /* Ensure sticky left column keeps centered content */
+    .mseb-table tbody td.sticky-left,
+    .mseb-table thead th.sticky-left {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    /* Force header stickiness — final override to ensure headers remain visible while scrolling */
+    #data-table-p1 thead th {
+      position: sticky !important;
+      top: 0 !important;
+      z-index: 1048 !important; /* below navbar (1050) */
+      background-clip: padding-box !important;
+    }
+    #data-table-p1 thead tr:nth-child(2) th {
+      /* second header row sits below the first header row */
+      top: var(--first-header-height) !important;
+      z-index: 1047 !important;
+    }
+    #data-table-p1 thead tr.group-header th {
+      top: 0 !important;
+      z-index: 1049 !important;
+    }
+</style>
+<div class="page-wrap">
+  <div class="header">MSEB</div>
+
+  <div class="table-container">
+ <table id="data-table-p1" class="mseb-table" role="grid">
+  <thead>
+    <tr>
+      <th class="select-header">
+        <input type="checkbox" id="selectAllHeader-p1" />
+      </th>
+      <th style="position:relative" data-col="date">
+        Date
+        <button type="button" id="dateColFilterBtn" class="col-filter-icon" aria-label="Filter Date">▾</button>
+      </th>
+      <th style="position:relative" data-col="financial_year">
+        Financial Year
+        <button type="button" id="fyColFilterBtn" class="col-filter-icon" aria-label="Filter Financial Year">▾</button>
+      </th>
+      <th style="position:relative" data-col="factory_status">
+        Factory Status
+        <button type="button" id="statusColFilterBtn" class="col-filter-icon" aria-label="Filter Factory Status">▾</button>
+      </th>
+      <th style="position:relative" data-col="kvah_mseb_morning">KVAH from MSEB<br> meter(morning) <button type="button" class="col-filter-icon" data-col-btn="kvah_mseb_morning">▾</button></th>
+      <th style="position:relative" data-col="kwh_mseb_morning">KWH from MSEB <br>meter (morning) <button type="button" class="col-filter-icon" data-col-btn="kwh_mseb_morning">▾</button></th>
+      <th style="position:relative" data-col="no_of_mseb_power_fails_morning">No of MSEB <br>powerfails<br>(morning) <button type="button" class="col-filter-icon" data-col-btn="no_of_mseb_power_fails_morning">▾</button></th>
+      <th style="position:relative" data-col="mseb_total_power_failure_time">MSEB total<br>power failure<br>time <button type="button" class="col-filter-icon" data-col-btn="mseb_total_power_failure_time">▾</button></th>
+      <th style="position:relative" data-col="kvah_recorded">KVAH <br>recorded <button type="button" class="col-filter-icon" data-col-btn="kvah_recorded">▾</button></th>
+      <th style="position:relative" data-col="kwh_recorded">KWH <br>recorded <button type="button" class="col-filter-icon" data-col-btn="kwh_recorded">▾</button></th>
+      <th style="position:relative" data-col="pf_calculated">PF <br>calculated <button type="button" class="col-filter-icon" data-col-btn="pf_calculated">▾</button></th>
+      <th style="position:relative" data-col="co2_from_grid_tco2_mwh">CO2 Emissions from<br>Grid consumption<br>(tCO₂/MWh) <button type="button" class="col-filter-icon" data-col-btn="co2_from_grid_tco2_mwh">▾</button></th>
+      <th class="col-remark" style="position:relative" data-col="remark">Remark <button type="button" id="remarkColFilterBtn" class="col-filter-icon" aria-label="Filter Remark">▾</button></th>
+      <th>Actions</th>
+    </tr>
+  </thead>
+
+  <tbody id="data-body-p1">
+  {% for row in entries reversed %}
+    <tr class="data-row" data-id="{{ row.id }}">
+      <!-- Select -->
+      <td class="select-cell">
+        <input type="checkbox" class="select-row-checkbox" />
+      </td>
+
+      <!-- Date -->
+      <td class="date-cell">
+        <span class="date-display">{{ row.date }}</span>
+        <input type="date" class="date-input"
+               value="{{ row.date|date:'Y-m-d' }}" style="display:none;" />
+      </td>
+
+      <!-- FY -->
+      <td class="fy-cell">
+        <select class="fy-select">
+          <option value="{{ row.financial_year }}">{{ row.financial_year }}</option>
+        </select>
+        <input type="text" class="fy-custom" style="display:none;"
+               value="{{ row.financial_year }}" />
+      </td>
+
+      <!-- Status -->
+      <td>
+        <select class="status-select">
+          <option value="working" {% if row.factory_status == "working" %}selected{% endif %}>Working</option>
+          <option value="weekoff" {% if row.factory_status == "weekoff" %}selected{% endif %}>Week Off</option>
+          <option value="holiday" {% if row.factory_status == "holiday" %}selected{% endif %}>Holiday</option>
+          <option value="production_off" {% if row.factory_status == "production_off" %}selected{% endif %}>Production On:Staff Off</option>
+          <option value="production_on" {% if row.factory_status == "production_on" %}selected{% endif %}>Production Off:Staff On</option>
+        </select>
+      </td>
+
+      <!-- KVAH from MSEB meter(morning) -->
+      <td class="col-morning">
+        <input type="number" class="kvah_mseb_morning"
+               value="{{ row.kvah_mseb_morning }}" step="any" />
+      </td>
+
+      <!-- KWH from MSEB meter (morning) -->
+      <td class="col-morning">
+        <input type="number" class="kwh_mseb_morning"
+               value="{{ row.kwh_mseb_morning }}" step="any" />
+      </td>
+
+      <!-- No of MSEB power fails(morning) -->
+      <td class="col-morning">
+        <input type="number" class="no_of_mseb_power_fails_morning"
+               value="{{ row.no_of_mseb_power_fails_morning }}" step="any" />
+      </td>
+
+      <!-- MSEB total power failure time -->
+      <td class="col-morning">
+        <input type="number" class="mseb_total_power_failure_time"
+               value="{{ row.mseb_total_power_failure_time }}" step="any" />
+      </td>
+
+      <td class="col-recorded">
+         <input type="number" class="kvah_recorded"
+           value="{{ row.kvah_recorded }}" readonly />
+      </td>
+
+      <td class="col-recorded">
+         <input type="number" class="kwh_recorded"
+           value="{{ row.kwh_recorded }}" readonly />
+      </td>
+
+      <td class="col-recorded">
+         <input type="number" class="pf_calculated"
+           value="{{ row.pf_calculated }}" readonly />
+      </td>
+
+      <!-- CO2 Emissions from Grid consumption (tCO2/MWh) -->
+      <td class="col-recorded">
+         <input type="number" class="co2_from_grid_tco2_mwh"
+           value="{{ row.co2_from_grid_tco2_mwh }}" readonly />
+      </td>
+
+      <!-- Remark -->
+      <td class="col-morning col-remark">
+        <input type="text" class="remark" value="{{ row.remark }}" />
+      </td>
+
+      <!-- Actions -->
+      <td class="action-buttons">
+        <button type="button" class="edit-btn">Edit</button>
+        <button type="button" class="save-btn" style="display:none;">Save</button>
+        <button type="button" class="delete-btn">Delete</button>
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+
+  <!-- TEMPLATE ROW -->
+  <tr id="row-template-p1" class="data-row" style="display:none;">
+    <td class="select-cell"><input type="checkbox" class="select-row-checkbox" /></td>
+
+    <td class="date-cell">
+      <span class="date-display"></span>
+      <input type="date" class="date-input" />
+    </td>
+
+    <td class="fy-cell">
+      <select class="fy-select"></select>
+      <input class="fy-custom" type="text" style="display:none;" />
+    </td>
+
+    <td>
+      <select class="status-select">
+        <option value="working">Working</option>
+        <option value="weekoff">Week Off</option>
+        <option value="holiday">Holiday</option>
+        <option value="production_off">Production On:Staff Off</option>
+        <option value="production_on">Production Off:Staff On</option>
+      </select>
+    </td>
+
+    <td class="col-morning"><input type="number" class="kvah_mseb_morning" step="any" /></td>
+    <td class="col-morning"><input type="number" class="kwh_mseb_morning" step="any" /></td>
+    <td class="col-morning"><input type="number" class="no_of_mseb_power_fails_morning" step="any" /></td>
+    <td class="col-morning"><input type="number" class="mseb_total_power_failure_time" step="any" /></td>
+    <td class="col-recorded"><input type="number" class="kvah_recorded" readonly /></td>
+    <td class="col-recorded"><input type="number" class="kwh_recorded" readonly /></td>
+    <td class="col-recorded"><input type="number" class="pf_calculated" readonly /></td>
+    <td class="col-recorded"><input type="number" class="co2_from_grid_tco2_mwh" readonly /></td>
+    <td class="col-morning col-remark"><input type="text" class="remark" /></td>
+
+    <td class="action-buttons">
+      <button type="button" class="edit-btn">Edit</button>
+      <button type="button" class="save-btn" style="display:none;">Save</button>
+      <button type="button" class="delete-btn">Delete</button>
+    </td>
+  </tr>
+</table>
+
+  </div>
+
+  <div class="table-buttons">
+    <div class="tb-row-inner">
+      <button id="addRowBtn-p1" class="add-row-btn btn-ghost">+ Add Row</button>
+      <button id="editAllBtn-p1" class="add-row-btn btn-ghost">✏️ Edit All</button>
+      <button id="saveAllBtn-p1" class="add-row-btn btn-primary">💾 Save All</button>
+      {% comment %} <button id="validateCalcBtn-p1" class="add-row-btn btn-ghost">🔍 Validate Calculations</button> {% endcomment %}
+      <button id="deleteSelectedBtn-p1" class="add-row-btn btn-danger">🗑️ Delete Selected</button>
+      <button id="toggleShowSelectedBtn-p1" class="add-row-btn btn-ghost">🔎 Show Selected</button>
+      <button onclick="window.location.href='{% url 'graphs:mseb_graphs_unit3' %}'" class="add-row-btn" style="border-color: #ffb86b; color: #ffb86b;">📊 Graphs</button>
+    </div>
+    
+    <!-- Pagination Controls -->
+    <div style="margin-top: 15px; padding: 10px; background: #f5f8fb; border-radius: 6px; display: flex; align-items: center; justify-content: center; gap: 20px; min-height: 45px;">
+      <div style="display: flex; gap: 8px; align-items: center; height: 100%; flex: 1; justify-content: flex-end;">
+        {% if page_obj.has_previous %}
+          <a href="?page=1" class="add-row-btn" style="text-decoration: none; display: flex; align-items: center; justify-content: center; height: 40px; line-height: 1; background: linear-gradient(180deg, #e6e9ef, #dfe4eb); color: #374151; border: 1px solid #d1d5db; padding: 8px 14px; border-radius: 8px; min-width: 120px; font-size: 14px; font-weight: 500; cursor: pointer; transition: all 0.2s ease;">⏮️ First</a>
+          <a href="?page={{ page_obj.previous_page_number }}" class="add-row-btn" style="text-decoration: none; display: flex; align-items: center; justify-content: center; height: 40px; line-height: 1; background: linear-gradient(180deg, #e6e9ef, #dfe4eb); color: #374151; border: 1px solid #d1d5db; padding: 8px 14px; border-radius: 8px; min-width: 120px; font-size: 14px; font-weight: 500; cursor: pointer; transition: all 0.2s ease;">⬅️ Previous</a>
+        {% else %}
+          <button class="add-row-btn" disabled style="display: flex; align-items: center; justify-content: center; height: 40px; line-height: 1; background: linear-gradient(180deg, #e6e9ef, #dfe4eb); color: #9ca3af; border: 1px solid #d1d5db; padding: 8px 14px; border-radius: 8px; min-width: 120px; font-size: 14px; font-weight: 500; opacity: 0.6; cursor: not-allowed;">⏮️ First</button>
+          <button class="add-row-btn" disabled style="display: flex; align-items: center; justify-content: center; height: 40px; line-height: 1; background: linear-gradient(180deg, #e6e9ef, #dfe4eb); color: #9ca3af; border: 1px solid #d1d5db; padding: 8px 14px; border-radius: 8px; min-width: 120px; font-size: 14px; font-weight: 500; opacity: 0.6; cursor: not-allowed;">⬅️ Previous</button>
+        {% endif %}
+      </div>
+      
+      <span style="color: #6b7280; font-weight: 500; white-space: nowrap; font-size: 14px; flex-shrink: 0;">Page {{ current_page }} of {{ total_pages }} ({{ total_count }} total records)</span>
+      
+      <div style="display: flex; gap: 8px; align-items: center; height: 100%; flex: 1; justify-content: flex-start;">
+        {% if page_obj.has_next %}
+          <a href="?page={{ page_obj.next_page_number }}" class="add-row-btn" style="text-decoration: none; display: flex; align-items: center; justify-content: center; height: 40px; line-height: 1; background: linear-gradient(180deg, #e6e9ef, #dfe4eb); color: #374151; border: 1px solid #d1d5db; padding: 8px 14px; border-radius: 8px; min-width: 120px; font-size: 14px; font-weight: 500; cursor: pointer; transition: all 0.2s ease;">Next ➡️</a>
+          <a href="?page={{ total_pages }}" class="add-row-btn" style="text-decoration: none; display: flex; align-items: center; justify-content: center; height: 40px; line-height: 1; background: linear-gradient(180deg, #e6e9ef, #dfe4eb); color: #374151; border: 1px solid #d1d5db; padding: 8px 14px; border-radius: 8px; min-width: 120px; font-size: 14px; font-weight: 500; cursor: pointer; transition: all 0.2s ease;">Last ⏭️</a>
+        {% else %}
+          <button class="add-row-btn" disabled style="display: flex; align-items: center; justify-content: center; height: 40px; line-height: 1; background: linear-gradient(180deg, #e6e9ef, #dfe4eb); color: #9ca3af; border: 1px solid #d1d5db; padding: 8px 14px; border-radius: 8px; min-width: 120px; font-size: 14px; font-weight: 500; opacity: 0.6; cursor: not-allowed;">Next ➡️</button>
+          <button class="add-row-btn" disabled style="display: flex; align-items: center; justify-content: center; height: 40px; line-height: 1; background: linear-gradient(180deg, #e6e9ef, #dfe4eb); color: #9ca3af; border: 1px solid #d1d5db; padding: 8px 14px; border-radius: 8px; min-width: 120px; font-size: 14px; font-weight: 500; opacity: 0.6; cursor: not-allowed;">Last ⏭️</button>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- page-specific JS -->
+<script>
+function getCookie(name) { const v = document.cookie.match('(^|;)\\s*' + name + '\\s*=\\s*([^;]+)'); return v ? v.pop() : ''; }
+const csrftoken = getCookie('csrftoken');
+function safeNumber(v){ if(v===''||v===null||typeof v==='undefined') return null; const n=Number(v); return isNaN(n)?null:n; }
+
+// Format numbers in Indian numbering system with two decimals: 1,00,00,000.00 or 1,12,13,45,100.00
+function formatIndianNumber(n){
+  if(n===null||n===undefined||n==='') return '';
+  const num = Number(n);
+  if(!isFinite(num)) return '';
+  const negative = num < 0;
+  const abs = Math.abs(num).toFixed(2);
+  const parts = abs.split('.');
+  let intPart = parts[0];
+  const dec = parts[1];
+  if(intPart.length > 3){
+    const last3 = intPart.slice(-3);
+    let rem = intPart.slice(0, -3);
+    rem = rem.replace(/\B(?=(?:\d{2})+(?!\d))/g, ',');
+    intPart = rem + ',' + last3;
+  }
+  const res = intPart + (dec? '.' + dec : '');
+  return negative ? '-' + res : res;
+}
+
+function parseFormattedNumber(s){ if(s===null||s===undefined) return s; return String(s).replace(/,/g,'').trim(); }
+// whether a date filter is currently applied
+let isDateFiltered = false;
+// flag to cancel ongoing sequential validation
+let validationSeqCancel = false;
+
+function formatDateToReadable(dateObj){
+  return dateObj.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+}
+
+function updateStatusColor(row){
+  const select = row.querySelector('.status-select'); if(!select) return;
+  function apply(){ select.classList.remove('status-working','status-weekoff','status-holiday','status-production_off','status-production_on'); select.classList.add('status-' + select.value); }
+  apply(); select.onchange = apply;
+}
+
+function collectRowDataP1(row){
+  const data={}; if(row.dataset.id) data.id = row.dataset.id;
+  const di = row.querySelector('.date-input'); if(di) data.date = di.value || null;
+  const fy = row.querySelector('.fy-select'); const fyc = row.querySelector('.fy-custom'); data.financial_year = (fy && fy.value==='custom' && fyc)?fyc.value:(fy?fy.value:'');
+  const st = row.querySelector('.status-select'); data.factory_status = st?st.value:'';
+  const fields = ['kvah_mseb_morning','kvah_recorded','kwh_mseb_morning','kwh_recorded','pf_calculated','co2_from_grid_tco2_mwh','no_of_mseb_power_fails_morning','mseb_total_power_failure_time'];
+  fields.forEach(fn=>{
+    const el = row.querySelector('.'+fn); if(!el) return;
+    // if input is showing formatted value (with commas), strip commas before parsing
+    let raw = el.value;
+    raw = parseFormattedNumber(raw);
+    if(raw === '' || raw === null || typeof raw === 'undefined') { data[fn] = null; return; }
+    // Ensure recorded KVAH/KWH are integers (model expects PositiveIntegerField)
+    if(fn === 'kvah_recorded' || fn === 'kwh_recorded'){
+      const n = Number(raw);
+      data[fn] = Number.isFinite(n) ? Math.round(n) : null;
+      return;
+    }
+    // For decimal fields (pf_calculated, co2) send as string to avoid float precision issues
+    if(fn === 'pf_calculated' || fn === 'co2_from_grid_tco2_mwh'){
+      // normalize decimal fields to match model precision: PF -> 2 dp, CO2 -> 4 dp
+      const n = safeNumber(raw);
+      if(n === null){ data[fn] = null; }
+      else {
+        if(fn === 'pf_calculated') data[fn] = Number(n).toFixed(2);
+        else data[fn] = Number(n).toFixed(4);
+      }
+      return;
+    }
+    // default: try to coerce to number when possible
+    const sn = safeNumber(raw);
+    data[fn] = sn;
+  });
+  const remark = row.querySelector('.remark'); data.remark = remark?remark.value:'';
+  return data;
+}
+
+function initializeRowCommon(row){
+  const dateInput = row.querySelector('.date-input'); const dateDisplay = row.querySelector('.date-display');
+  if(dateInput && !dateInput.value){ const t=new Date(); dateInput.value = t.toISOString().split('T')[0]; }
+    if(dateDisplay && dateInput) dateDisplay.textContent = formatDateToReadable(new Date(dateInput.value));
+  if(dateDisplay) dateDisplay.onclick = ()=>{ dateInput.style.display='inline-block'; dateInput.focus(); if(dateInput.showPicker) dateInput.showPicker(); };
+    if(dateInput) dateInput.onchange = ()=>{ dateDisplay.textContent = formatDateToReadable(new Date(dateInput.value)); dateInput.style.display='none'; };
+  const fySelect = row.querySelector('.fy-select'); const fyCustom = row.querySelector('.fy-custom'); if(fySelect){ fySelect.innerHTML = `<option value="${new Date().getFullYear()}-${String(new Date().getFullYear()+1).slice(-2)}">${new Date().getFullYear()}-${String(new Date().getFullYear()+1).slice(-2)}</option><option value="custom">Custom</option>`; fySelect.onchange = ()=>{ fyCustom.style.display = fySelect.value==='custom'?'inline-block':'none'; if(fySelect.value!=='custom') fyCustom.value=''; }}
+    // apply status color class
+    updateStatusColor(row);
+  // disable all inputs/selects except date inputs and the row selection checkbox
+  row.querySelectorAll('input:not(.date-input):not(.select-row-checkbox), select').forEach(el=>{ el.disabled = true; });
+  // convert disabled numeric inputs to formatted spans for readable display
+  try{ formatDisplayForRow(row); }catch(e){ }
+}
+
+function formatDisplayForRow(row){
+  if(!row) return;
+  const numericClasses = ['kvah_mseb_morning','kvah_recorded','kwh_mseb_morning','kwh_recorded','pf_calculated','co2_from_grid_tco2_mwh','no_of_mseb_power_fails_morning','mseb_total_power_failure_time'];
+  numericClasses.forEach(cls=>{
+    const el = row.querySelector('.' + cls);
+    if(!el) return;
+    // if element is disabled (view mode) replace with a span for formatted display
+    if(el.disabled){
+      // avoid double-wrapping
+      if(el.dataset.formattedAttached === 'true') return;
+      const val = el.value;
+      const span = document.createElement('span'); span.className = 'formatted-' + cls; span.dataset.originalName = cls; span.style.display = 'inline-block'; span.style.minWidth = (el.offsetWidth ? el.offsetWidth + 'px' : '80px'); span.textContent = formatIndianNumber(val);
+      el.style.display = 'none'; el.parentNode.insertBefore(span, el);
+      el.dataset.formattedAttached = 'true';
+    }
+  });
+}
+
+function updateFormattedSpans(row, classes){
+  if(!row) return;
+  const numericClasses = classes || ['kvah_mseb_morning','kvah_recorded','kwh_mseb_morning','kwh_recorded','pf_calculated','co2_from_grid_tco2_mwh','no_of_mseb_power_fails_morning','mseb_total_power_failure_time'];
+  numericClasses.forEach(cls=>{
+    const el = row.querySelector('.' + cls);
+    if(!el) return;
+    const span = row.querySelector('.formatted-' + cls);
+    if(span){ span.textContent = formatIndianNumber(el.value); }
+  });
+}
+
+// Validate that KVAH/KWH recorded are not less than previous row's recorded values
+// unless the current row's reset checkbox is checked.
+function validateRecordedNotLess(rows) {
+  if (!rows || !rows.length) return { ok: true };
+
+  for (const r of rows) {
+    if (!r?.classList?.contains('data-row')) continue;
+
+    const prev = r.previousElementSibling;
+    if (!prev?.classList?.contains('data-row')) continue;
+
+    const kvahMorning = safeNumber(parseFormattedNumber(
+      r.querySelector('.kvah_mseb_morning')?.value
+    ));
+    const kwhMorning = safeNumber(parseFormattedNumber(
+      r.querySelector('.kwh_mseb_morning')?.value
+    ));
+
+    const prevKvahMorning = safeNumber(parseFormattedNumber(
+      prev.querySelector('.kvah_mseb_morning')?.value
+    ));
+    const prevKwhMorning = safeNumber(parseFormattedNumber(
+      prev.querySelector('.kwh_mseb_morning')?.value
+    ));
+
+    const label =
+      r.querySelector('.date-input')?.value ||
+      r.querySelector('.date-display')?.textContent ||
+      'this row';
+
+    // Require morning meter values for every row (reset removed)
+    if (kvahMorning === null || kwhMorning === null) {
+      return {
+        ok: false,
+        msg: `Please enter both KVAH from MSEB meter (morning) and KWH from MSEB meter (morning) for ${label}.`
+      };
+    }
+
+    if (prevKvahMorning !== null && kvahMorning !== null && kvahMorning < prevKvahMorning) {
+      return {
+        ok: false,
+        msg: `KVAH from MSEB meter (morning) for ${label} must be greater than or equal to previous row.`
+      };
+    }
+
+    if (prevKwhMorning !== null && kwhMorning !== null && kwhMorning < prevKwhMorning) {
+      return {
+        ok: false,
+        msg: `KWH from MSEB meter (morning) for ${label} must be greater than or equal to previous row.`
+      };
+    }
+  }
+
+  return { ok: true };
+}
+
+
+function restoreInputsForRow(row){
+  if(!row) return;
+  const numericClasses = ['kvah_mseb_morning','kvah_recorded','kwh_mseb_morning','kwh_recorded','pf_calculated','co2_from_grid_tco2_mwh','no_of_mseb_power_fails_morning','mseb_total_power_failure_time'];
+  numericClasses.forEach(cls=>{
+    const el = row.querySelector('.' + cls);
+    if(!el) return;
+    if(el.dataset.formattedAttached === 'true'){
+      const span = row.querySelector('.formatted-' + cls);
+      if(span){ span.remove(); }
+      el.style.display = '';
+      delete el.dataset.formattedAttached;
+    }
+  });
+}
+
+function enableRowEditing(row, enable){
+  // when enabling, restore inputs (remove formatted spans) so user edits raw numbers
+  if(enable) restoreInputsForRow(row);
+  row.querySelectorAll('input,select').forEach(el=>{ if(el.classList.contains('date-input')) return; el.disabled = !enable; });
+  const dd = row.querySelector('.date-display'); const di = row.querySelector('.date-input');
+  if(enable){
+    dd.style.pointerEvents='auto';
+    // when enabling editing attach calculation listeners for this row
+    ensureRowCalculationsInitialized(row);
+    // also ensure neighboring rows have calculation listeners so edits propagate correctly
+    try{
+      const prev = row.previousElementSibling; if(prev && prev.classList.contains('data-row')) ensureRowCalculationsInitialized(prev);
+      const next = row.nextElementSibling; if(next && next.classList.contains('data-row')) ensureRowCalculationsInitialized(next);
+    }catch(_){ }
+  } else {
+    dd.style.pointerEvents='none'; if(di) di.style.display='none';
+    // when disabling editing, convert numeric inputs to formatted spans
+    try{ formatDisplayForRow(row); }catch(e){ }
+  }
+}
+
+
+/* ----------------- Production columns coloring (only for new/edited rows) ----------------- */
+function checkProductionColumns(row) {
+  const columns = ['kvah_mseb_morning','kwh_mseb_morning'];
+
+  columns.forEach(col => {
+    const input = row.querySelector('.' + col);
+    if (!input) return;
+
+    const highlight = () => {
+      const isActive = row.dataset.isNew === 'true' || row.dataset.isEdited === 'true';
+      const currentValue = safeNumber(input.value);
+      if (!isActive || currentValue === null) {
+        input.style.backgroundColor = 'white';
+        input.style.color = 'black';
+        return;
+      }
+
+      const prevRow = row.previousElementSibling;
+      if (prevRow && prevRow.classList.contains('data-row')) {
+        const prevInput = prevRow.querySelector('.' + col);
+        const prevValue = prevInput ? safeNumber(prevInput.value) : null;
+        if (prevValue !== null && currentValue < prevValue) {
+          input.style.backgroundColor = '#F44336';
+          input.style.color = 'white';
+        } else {
+          input.style.backgroundColor = 'white';
+          input.style.color = 'black';
+        }
+      } else {
+        input.style.backgroundColor = 'white';
+        input.style.color = 'black';
+      }
+    };
+
+    input.addEventListener('input', highlight);
+    highlight();
+  });
+}
+
+/* ----------------- KVAH / KWH total calculations ----------------- */
+function updateKVATotal(row) {
+  const kvahInput = row.querySelector('.kvah_mseb_morning');
+  const totalInput = row.querySelector('.kvah_recorded');
+  if (!kvahInput || !totalInput) return;
+
+  const calc = (ev) => {
+    const currValue = safeNumber(kvahInput.value);
+    let prevValue = 0;
+    const prevRow = row.previousElementSibling;
+    if (prevRow && prevRow.classList.contains('data-row')) {
+      const prevInput = prevRow.querySelector('.kvah_mseb_morning');
+      prevValue = safeNumber(prevInput ? prevInput.value : null) || 0;
+    }
+    if (currValue !== null) {
+      let diff = currValue - prevValue;
+      if (diff < 0) diff = 0;
+      // assign recorded value to previous row's recorded field (per requirement)
+      if (prevRow && prevRow.classList.contains('data-row')) {
+        const prevRecorded = prevRow.querySelector('.kvah_recorded');
+        if (prevRecorded) {
+          const newVal = (diff * 10).toFixed(2);
+          const oldVal = (typeof prevRecorded.value === 'undefined' || prevRecorded.value === null) ? '' : String(prevRecorded.value);
+          if (oldVal !== newVal) {
+            prevRecorded.value = newVal;
+            // recalc PF/CO2 for prevRow (force)
+            computePfAndCo2(prevRow, true);
+            // update formatted spans for previous row so view-mode shows new values
+            try{ updateFormattedSpans(prevRow, ['kwh_recorded','pf_calculated','co2_from_grid_tco2_mwh']); }catch(_){ }
+            // update formatted spans for previous row so view-mode shows new values
+            try{ updateFormattedSpans(prevRow, ['kvah_recorded','pf_calculated','co2_from_grid_tco2_mwh']); }catch(_){ }
+            // Only mark previous row edited when this calc was triggered by user input
+            try{
+              if(ev){ markRowEdited(prevRow); ensureRowCalculationsInitialized(prevRow); }
+            }catch(_){ }
+          }
+        }
+      } else {
+        // no previous row: clear current recorded
+        if (totalInput) totalInput.value = '';
+      }
+    } else {
+      if (prevRow && prevRow.classList.contains('data-row')) {
+        const prevRecorded = prevRow.querySelector('.kvah_recorded');
+        if (prevRecorded) {
+          const oldVal = (typeof prevRecorded.value === 'undefined' || prevRecorded.value === null) ? '' : String(prevRecorded.value);
+          if (oldVal !== '') {
+            prevRecorded.value = '';
+            try{
+              if(ev){ markRowEdited(prevRow); ensureRowCalculationsInitialized(prevRow); }
+            }catch(_){ }
+            try{ updateFormattedSpans(prevRow, ['kvah_recorded','pf_calculated','co2_from_grid_tco2_mwh']); }catch(_){ }
+          }
+        }
+      } else if (totalInput) totalInput.value = '';
+    }
+    // compute this row's recorded based on the next row (so editing any row updates its own recorded using next row)
+    const nextRow = row.nextElementSibling;
+    if (nextRow && nextRow.classList.contains('data-row')){
+      const nextInput = nextRow.querySelector('.kvah_mseb_morning');
+      const nextVal = nextInput ? safeNumber(nextInput.value) : null;
+      const currRecorded = row.querySelector('.kvah_recorded');
+      if (currValue !== null && nextVal !== null){
+        let currDiff = nextVal - currValue;
+        if(currDiff < 0) currDiff = 0;
+        if(currRecorded) currRecorded.value = (currDiff * 10).toFixed(2);
+      } else {
+        if(currRecorded) currRecorded.value = '';
+      }
+      // recompute PF/CO2 for this row as well
+      computePfAndCo2(row, true);
+    } else {
+      const currRecorded = row.querySelector('.kvah_recorded'); if(currRecorded) currRecorded.value = '';
+      computePfAndCo2(row, true);
+    }
+  };
+
+  kvahInput.addEventListener('input', calc);
+  calc();
+}
+
+function updateKWHTotal(row) {
+  const kwhInput = row.querySelector('.kwh_mseb_morning');
+  const totalInput = row.querySelector('.kwh_recorded');
+  if (!kwhInput || !totalInput) return;
+
+  const calc = (ev) => {
+    const currValue = safeNumber(kwhInput.value);
+    let prevValue = 0;
+    const prevRow = row.previousElementSibling;
+    if (prevRow && prevRow.classList.contains('data-row')) {
+      const prevInput = prevRow.querySelector('.kwh_mseb_morning');
+      prevValue = safeNumber(prevInput ? prevInput.value : null) || 0;
+    }
+    if (currValue !== null) {
+      let diff = currValue - prevValue;
+      if (diff < 0) diff = 0;
+      // assign recorded value to previous row's recorded field (per requirement)
+      if (prevRow && prevRow.classList.contains('data-row')) {
+        const prevRecorded = prevRow.querySelector('.kwh_recorded');
+        if (prevRecorded) {
+          const newVal = (diff * 10).toFixed(2);
+          const oldVal = (typeof prevRecorded.value === 'undefined' || prevRecorded.value === null) ? '' : String(prevRecorded.value);
+          if (oldVal !== newVal) {
+            prevRecorded.value = newVal;
+            // recalc PF/CO2 for prevRow (force)
+            computePfAndCo2(prevRow, true);
+            // update formatted spans for previous row so view-mode shows new values
+            try{ updateFormattedSpans(prevRow, ['kwh_recorded','pf_calculated','co2_from_grid_tco2_mwh']); }catch(_){ }
+            // Only mark previous row edited when this calc was triggered by user input
+            try{
+              if(ev){ markRowEdited(prevRow); ensureRowCalculationsInitialized(prevRow); }
+            }catch(_){ }
+          }
+        }
+      } else {
+        if (totalInput) totalInput.value = '';
+      }
+    } else {
+      if (prevRow && prevRow.classList.contains('data-row')) {
+        const prevRecorded = prevRow.querySelector('.kwh_recorded');
+        if (prevRecorded) {
+          const oldVal = (typeof prevRecorded.value === 'undefined' || prevRecorded.value === null) ? '' : String(prevRecorded.value);
+          if (oldVal !== '') {
+            prevRecorded.value = '';
+            try{
+              if(ev){ markRowEdited(prevRow); ensureRowCalculationsInitialized(prevRow); }
+            }catch(_){ }
+            try{ updateFormattedSpans(prevRow, ['kwh_recorded','pf_calculated','co2_from_grid_tco2_mwh']); }catch(_){ }
+          }
+        }
+      } else if (totalInput) totalInput.value = '';
+    }
+    // compute this row's recorded based on the next row (so editing any row updates its own recorded using next row)
+    const nextRow = row.nextElementSibling;
+    if (nextRow && nextRow.classList.contains('data-row')){
+      const nextInput = nextRow.querySelector('.kwh_mseb_morning');
+      const nextVal = nextInput ? safeNumber(nextInput.value) : null;
+      const currRecorded = row.querySelector('.kwh_recorded');
+      if (currValue !== null && nextVal !== null){
+        let currDiff = nextVal - currValue;
+        if(currDiff < 0) currDiff = 0;
+        if(currRecorded) currRecorded.value = (currDiff * 10).toFixed(2);
+      } else {
+        if(currRecorded) currRecorded.value = '';
+      }
+      computePfAndCo2(row, true);
+    } else {
+      const currRecorded = row.querySelector('.kwh_recorded'); if(currRecorded) currRecorded.value = '';
+      computePfAndCo2(row, true);
+    }
+  };
+
+  kwhInput.addEventListener('input', calc);
+  calc();
+}
+
+// compute PF and CO2 for a row when active (new or edited)
+function computePfAndCo2(row, force=false) {
+  if (!row) return;
+  const active = row.dataset.isNew === 'true' || row.dataset.isEdited === 'true';
+  if (!force && !active) return;
+  const kwh = safeNumber(row.querySelector('.kwh_recorded')?.value);
+  const kvah = safeNumber(row.querySelector('.kvah_recorded')?.value);
+  const pfEl = row.querySelector('.pf_calculated');
+  const co2El = row.querySelector('.co2_from_grid_tco2_mwh');
+
+  if (kvah === null || kvah === 0 || kwh === null) {
+    if (pfEl) pfEl.value = '';
+    if (co2El) co2El.value = '';
+    return;
+  }
+
+  // PF = KWH recorded / KVAH recorded
+  const pf = kwh / kvah;
+  if (pfEl) pfEl.value = isFinite(pf) ? Number(pf).toFixed(2) : '';
+
+  // CO2 (tCO2) = (KWH recorded / 1000) * 0.727 (tCO2 per MWh)
+  const co2 = (kwh / 1000) * 0.727;
+  if (co2El) co2El.value = isFinite(co2) ? Number(co2).toFixed(2) : '';
+  // update formatted spans so view-mode shows recalculated PF/CO2
+  try{ updateFormattedSpans(row, ['pf_calculated','co2_from_grid_tco2_mwh']); }catch(_){ }
+}
+
+// Ensure calculation event handlers are attached for rows that are new/edited
+function ensureRowCalculationsInitialized(row){
+  if(!row) return;
+  if(row.dataset.calcInited === 'true') return;
+  try{
+    checkProductionColumns(row);
+    updateKVATotal(row);
+    updateKWHTotal(row);
+    updatePFAndCO2(row);
+    row.dataset.calcInited = 'true';
+  }catch(e){ console.error('ensureRowCalculationsInitialized error', e); }
+}
+
+// Helpers to mark a single row edited / unedited (updates dataset, classes and action buttons)
+function markRowEdited(row){
+  if(!row) return;
+  try{
+    row.dataset.isEdited = 'true';
+    row.classList.add('editing-row');
+    const sv = row.querySelector('.save-btn'); const ed = row.querySelector('.edit-btn');
+    if(sv) sv.style.display = 'inline-block';
+    if(ed) ed.style.display = 'none';
+  }catch(e){ console.error('markRowEdited', e); }
+}
+
+function markRowUnedited(row){
+  if(!row) return;
+  try{
+    row.dataset.isEdited = 'false';
+    row.classList.remove('editing-row');
+    const sv = row.querySelector('.save-btn'); const ed = row.querySelector('.edit-btn');
+    if(sv) sv.style.display = 'none';
+    if(ed) ed.style.display = 'inline-block';
+  }catch(e){ console.error('markRowUnedited', e); }
+}
+
+function setupRowActionsP1(row){
+  const editBtn = row.querySelector('.edit-btn'); const saveBtn = row.querySelector('.save-btn'); const deleteBtn = row.querySelector('.delete-btn');
+  // ensure Insert button exists (allows inserting a new row after this row)
+  let insertBtn = row.querySelector('.insert-btn');
+  if(!insertBtn){
+    insertBtn = document.createElement('button'); insertBtn.type='button'; insertBtn.className='insert-btn'; insertBtn.textContent = 'Insert'; insertBtn.style.marginLeft = '6px';
+    const actionCell = row.querySelector('.action-buttons'); if(actionCell) actionCell.insertBefore(insertBtn, actionCell.firstChild);
+  }
+  initializeRowCommon(row);
+  // Only initialize calculation listeners for rows that are new/edited
+  if(row.dataset.isNew === 'true' || row.dataset.isEdited === 'true'){
+    ensureRowCalculationsInitialized(row);
+  }
+
+  if(editBtn) editBtn.onclick = ()=>{ enableRowEditing(row,true); editBtn.style.display='none'; if(saveBtn) saveBtn.style.display='inline-block'; markRowEdited(row); ensureRowCalculationsInitialized(row); };
+
+  // Previously we auto-enabled the previous row for editing when entering edit mode.
+  // That behavior caused accidental edits to the second-last row; do not auto-enable it anymore.
+
+  if(saveBtn) saveBtn.onclick = async (e,isBulk=false)=>{
+    // collect this row and immediate neighbors (previous + next) to persist any programmatic changes
+    const allRows = Array.from(document.querySelectorAll('#data-body-p1 .data-row'));
+    const candidates = [row.previousElementSibling, row, row.nextElementSibling].filter(r=> r && r.classList && r.classList.contains('data-row'));
+    const rowsToSave = candidates;
+    // validate decreases are allowed only when reset is checked
+    const valOk = validateRecordedNotLess(rowsToSave);
+    if(!valOk.ok){ alert(valOk.msg); return; }
+    if(!rowsToSave.length){ alert('No changes to save'); return; }
+    const payloadRows = rowsToSave.map(r=>{ const data = collectRowDataP1(r); if(r.dataset.isNew==='true'){ data._temp_index = allRows.indexOf(r); } return data; });
+    try{
+      console.log('Bulk save (from single-row Save) payload:', payloadRows);
+      const res = await fetch("{% url 'u3_mseb_p1_bulk_save' %}", { method:'POST', credentials:'include', headers:{'Content-Type':'application/json','X-CSRFToken':csrftoken}, body: JSON.stringify({rows: payloadRows}) });
+      const text = await res.text(); let j={}; try{ j = text?JSON.parse(text):{} }catch(e){}
+      console.log('Bulk save (from single) response:', res.status, text, j);
+      if(res.ok && j.success){
+        // map created ids back to rows when provided
+        if(j.created_map){ for(const c of j.created_map){ const original = c.temp_index; const id = c.id; const r = allRows[original]; if(r) r.dataset.id = id; } }
+        rowsToSave.forEach(r=>{
+          enableRowEditing(r,false);
+          r.dataset.isNew='false';
+          r.dataset.isEdited='false';
+          markRowUnedited(r);
+          const ed = r.querySelector('.edit-btn'); const sv = r.querySelector('.save-btn');
+          if(ed) ed.style.display='inline-block'; if(sv) sv.style.display='none';
+          r.classList.remove('editing-row');
+          checkProductionColumns(r);
+        });
+        if(!isBulk) alert('Saved successfully');
+      } else {
+        console.error('Bulk save (from single) failed response:', j, res);
+        const err = j.error || j;
+        const errText = (typeof err === 'string') ? err : JSON.stringify(err, null, 2);
+        alert('Save failed: ' + errText);
+        try { await copyErrorToClipboard(errText); alert('Error details copied to clipboard'); } catch(e){ insertHiddenErrorText(errText); alert('Error details placed in page for manual copy'); }
+      }
+    }catch(err){ alert('Save error'); console.error(err); }
+  };
+
+  if(deleteBtn) deleteBtn.onclick = async ()=>{
+    if(!confirm('Delete this row?')) return;
+    const id = row.dataset.id;
+    // if row not yet saved to server, remove locally and recompute previous row client-side
+    if(!id){
+      const prev = row.previousElementSibling;
+      row.remove();
+      if(prev && prev.classList && prev.classList.contains('data-row')){
+        try{ updateKVATotal(prev); updateKWHTotal(prev); computePfAndCo2(prev, true); markRowEdited(prev); updateFormattedSpans(prev); }catch(_){ }
+      }
+      return;
+    }
+    try{
+      const res = await fetch("{% url 'u3_mseb_p1_delete_row' %}", { method:'POST', credentials:'include', headers:{'Content-Type':'application/json','X-CSRFToken':csrftoken}, body: JSON.stringify({id}) });
+      const j = await res.json().catch(()=>({}));
+      if(res.ok && j.success){
+        // remove deleted row from DOM
+        row.remove();
+        // if server returned recomputed previous row values, update the DOM for that row
+        if(j.prev_updated){
+          const pu = j.prev_updated;
+          const prevRow = document.querySelector('.data-row[data-id="' + pu.id + '"]');
+          if(prevRow){
+            try{
+              const kvEl = prevRow.querySelector('.kvah_recorded'); if(kvEl) kvEl.value = (pu.kvah_recorded===null? '': String(pu.kvah_recorded));
+              const kwhEl = prevRow.querySelector('.kwh_recorded'); if(kwhEl) kwhEl.value = (pu.kwh_recorded===null? '': String(pu.kwh_recorded));
+              const pfEl = prevRow.querySelector('.pf_calculated'); if(pfEl) pfEl.value = (pu.pf_calculated===null? '': pu.pf_calculated);
+              const co2El = prevRow.querySelector('.co2_from_grid_tco2_mwh'); if(co2El) co2El.value = (pu.co2_from_grid_tco2_mwh===null? '': pu.co2_from_grid_tco2_mwh);
+              // update formatted spans and ensure row is marked unedited (server already persisted change)
+              updateFormattedSpans(prevRow, ['kvah_recorded','kwh_recorded','pf_calculated','co2_from_grid_tco2_mwh']);
+              prevRow.dataset.isNew = 'false'; prevRow.dataset.isEdited = 'false'; markRowUnedited(prevRow); enableRowEditing(prevRow, false);
+            }catch(e){ console.error('Error applying prev_updated values', e); }
+          }
+        }
+        if(j.warning){ console.warn('Delete warning:', j.warning); }
+        alert('Deleted');
+      } else {
+        alert('Delete failed: ' + (j.error||res.statusText));
+      }
+    } catch(e){ alert('Delete error'); console.error(e); }
+  };
+
+  // Insert button: add a new row immediately after this row and run automatic calculations
+  if(insertBtn) insertBtn.onclick = ()=>{
+    const body = document.getElementById('data-body-p1'); const tmpl = document.getElementById('row-template-p1');
+    if(!body || !tmpl) return;
+    const clone = tmpl.cloneNode(true); clone.style.display = ''; clone.removeAttribute('id'); clone.dataset.isNew = 'true';
+    // choose a sensible default date: one day after current row's date (or between current and next when possible)
+    const curDateInput = row.querySelector('.date-input'); const curDateDisplay = row.querySelector('.date-display');
+    let baseDateStr = (curDateInput && curDateInput.value) ? curDateInput.value : (curDateDisplay? curDateDisplay.textContent : null);
+    let newDate = new Date(); if(baseDateStr){ try{ newDate = new Date(baseDateStr); }catch(_){ newDate = new Date(); } }
+    const next = row.nextElementSibling;
+    if(next && next.classList && next.classList.contains('data-row')){
+      const nextDi = next.querySelector('.date-input'); const nextDd = next.querySelector('.date-display');
+      const nextDateStr = (nextDi && nextDi.value) ? nextDi.value : (nextDd? nextDd.textContent : null);
+      if(nextDateStr){
+        const nd = new Date(nextDateStr);
+        // if there is room between dates, pick current+1 day, else pick midpoint in milliseconds
+        const oneDay = 24*60*60*1000;
+        if(nd.getTime() > newDate.getTime() + oneDay){ newDate = new Date(newDate.getTime() + oneDay); }
+        else { newDate = new Date(Math.floor((newDate.getTime() + nd.getTime())/2)); }
+      } else { newDate.setDate(newDate.getDate()+1); }
+    } else { newDate.setDate(newDate.getDate()+1); }
+    const iso = newDate.toISOString().split('T')[0]; const di = clone.querySelector('.date-input'); const dd = clone.querySelector('.date-display'); if(di) di.value = iso; if(dd) dd.textContent = formatDateToReadable(new Date(iso));
+    // append after current row
+    body.insertBefore(clone, row.nextElementSibling);
+    // initialize and enable editing for the new row
+    setupRowActionsP1(clone);
+    enableRowEditing(clone, true);
+    markRowEdited(clone);
+    // ensure calculations for previous (this) and the newly inserted row
+    try{
+      ensureRowCalculationsInitialized(row);
+      ensureRowCalculationsInitialized(clone);
+      updateKVATotal(row); updateKWHTotal(row); computePfAndCo2(row, true);
+      updateKVATotal(clone); updateKWHTotal(clone); computePfAndCo2(clone, true);
+      updateFormattedSpans(row); updateFormattedSpans(clone);
+    }catch(e){ console.error('Insert-row calculation error', e); }
+    // focus date input for convenience
+    try{ const focusDi = clone.querySelector('.date-input'); if(focusDi){ focusDi.focus(); if(focusDi.showPicker) focusDi.showPicker(); } }catch(_){ }
+  };
+
+  // remark cell: open popup for editing on single click when row is editable
+  const remarkTd = row.querySelector('.col-remark');
+  if(remarkTd){
+    remarkTd.onclick = ()=>{
+      const isActive = row.dataset.isNew === 'true' || row.dataset.isEdited === 'true';
+      if(!isActive) return;
+      openRemarkModal(row);
+    };
+  }
+
+}
+
+function addRowP1(){
+  const body = document.getElementById('data-body-p1');
+  const t = document.getElementById('row-template-p1');
+  const clone = t.cloneNode(true);
+  clone.style.display = '';
+  clone.removeAttribute('id');
+  clone.dataset.isNew = 'true';
+  clone.querySelectorAll('input').forEach(i=>i.value='');
+  clone.querySelectorAll('select').forEach(s=>s.selectedIndex=0);
+
+  const lastDate = (()=>{
+    const rows = body.querySelectorAll('.data-row');
+    if(!rows.length) return null;
+    const last = rows[rows.length-1];
+    const di = last.querySelector('.date-input');
+    return di && di.value ? new Date(di.value) : null;
+  })();
+
+  let next = lastDate ? new Date(lastDate) : new Date();
+  next.setDate(next.getDate() + 1);
+  const iso = next.toISOString().split('T')[0];
+  const di = clone.querySelector('.date-input');
+  const dd = clone.querySelector('.date-display');
+  if(di) di.value = iso;
+  if(dd) dd.textContent = formatDateToReadable(new Date(iso));
+
+  body.appendChild(clone);
+  setupRowActionsP1(clone);
+  enableRowEditing(clone, true);
+  // mark the newly added row as editing so it shows the yellow editing background
+  markRowEdited(clone);
+  const edit = clone.querySelector('.edit-btn');
+  const save = clone.querySelector('.save-btn');
+  if(edit) edit.style.display = 'none';
+  if(save) save.style.display = 'inline-block';
+  // Do NOT auto-enable the previous row when a new row is added.
+  // This prevents accidental edits to the second-last row.
+  const tableContainer = document.querySelector('.table-container');
+  if (tableContainer) tableContainer.scrollTop = tableContainer.scrollHeight;
+  const firstInput = clone.querySelector('.date-input');
+  if (firstInput) firstInput.focus();
+}
+
+async function saveAllP1(){
+  const allRows = Array.from(document.querySelectorAll('#data-body-p1 .data-row'));
+  const edited = allRows.filter(r=> r.dataset.isNew==='true' || r.dataset.isEdited==='true');
+  if(!edited.length){ alert('No changes'); return; }
+  const toSaveSet = new Set();
+  edited.forEach(r => {
+    toSaveSet.add(r);
+    const prev = r.previousElementSibling;
+    if(prev && prev.classList.contains('data-row')) toSaveSet.add(prev);
+    const next = r.nextElementSibling;
+    if(next && next.classList.contains('data-row')) toSaveSet.add(next);
+  });
+  const rowsToSave = allRows.filter(r => toSaveSet.has(r));
+  const payloadRows = rowsToSave.map(r=>{ const data = collectRowDataP1(r); if(r.dataset.isNew==='true'){ data._temp_index = allRows.indexOf(r); } return data; });
+  try{
+    console.log('Bulk save payload:', payloadRows);
+    const res = await fetch("{% url 'u3_mseb_p1_bulk_save' %}", { method:'POST', credentials:'include', headers:{'Content-Type':'application/json','X-CSRFToken':csrftoken}, body: JSON.stringify({rows: payloadRows}) });
+    const text = await res.text(); let j={}; try{ j = text?JSON.parse(text):{} }catch(e){}
+    console.log('Bulk save response:', res.status, text, j);
+    if(res.ok && j.success){
+      if(j.created_map){ for(const c of j.created_map){ const original = c.temp_index; const id = c.id; const row = allRows[original]; if(row) row.dataset.id = id; } }
+      rowsToSave.forEach(r=>{
+        enableRowEditing(r,false);
+        r.dataset.isNew='false';
+        markRowUnedited(r);
+        const ed = r.querySelector('.edit-btn');
+        const sv = r.querySelector('.save-btn');
+        if(ed) ed.style.display='inline-block';
+        if(sv) sv.style.display='none';
+        // remove visual editing marker on the saved row
+        r.classList.remove('editing-row');
+        checkProductionColumns(r);
+        // also clear editing state for the previous row (it may have been auto-enabled)
+        const prev = r.previousElementSibling;
+        if(prev && prev.classList.contains('data-row')){
+          enableRowEditing(prev,false);
+          prev.dataset.isNew = 'false';
+          markRowUnedited(prev);
+          prev.classList.remove('editing-row');
+          const ped = prev.querySelector('.edit-btn');
+          const psv = prev.querySelector('.save-btn');
+          if(ped) ped.style.display = 'inline-block';
+          if(psv) psv.style.display = 'none';
+          checkProductionColumns(prev);
+        }
+      });
+      alert('All changed rows saved');
+    } else {
+      console.error('Bulk save failed response:', j, res);
+      const err = j.error || j;
+      let errText = '';
+      if (Array.isArray(err)) {
+        const labelMap = {'kvah_mseb_morning':'KVAH (morning)','kwh_mseb_morning':'KWH (morning)','kvah_recorded':'KVAH recorded','kwh_recorded':'KWH recorded'};
+        const parts = err.map(it => {
+          const idx = (typeof it.index !== 'undefined') ? it.index : '?';
+          const errs = it.error || {};
+          const fieldMsgs = [];
+          for (const f in errs) {
+            const msgs = Array.isArray(errs[f]) ? errs[f].join('; ') : String(errs[f]);
+            const label = labelMap[f] || f;
+            fieldMsgs.push(`${label}: ${msgs}`);
+          }
+          return `Row ${Number(idx) + 1}: ${fieldMsgs.join(' | ')}`;
+        });
+        errText = parts.join('\n');
+      } else if (typeof err === 'string') {
+        errText = err;
+      } else {
+        errText = JSON.stringify(err, null, 2);
+      }
+      alert('Bulk save failed:\n' + errText);
+      try { await copyErrorToClipboard(errText); alert('Bulk-save error details copied to clipboard'); } catch(e){ insertHiddenErrorText(errText); alert('Bulk-save error details placed in page for manual copy'); }
+    }
+  }catch(err){ alert('Bulk save error'); console.error(err); }
+}
+
+// Edit All function - enables editing for all currently visible rows
+function editAllP1(){
+  const rows = Array.from(document.querySelectorAll('#data-body-p1 .data-row'));
+  if(!rows.length){ alert('No rows to edit'); return; }
+  
+  let edited = 0;
+  rows.forEach(row=>{
+    // Skip rows that are already being edited
+    if(row.classList.contains('editing-row')) return;
+    
+    // Skip new rows that are already in edit mode
+    if(row.dataset.isNew === 'true') return;
+    
+    // Enable editing for this row
+    enableRowEditing(row, true);
+    row.classList.add('editing-row');
+    row.dataset.isEdited = 'true';
+    markRowEdited(row);
+    
+    // Show save button, hide edit button
+    const editBtn = row.querySelector('.edit-btn');
+    const saveBtn = row.querySelector('.save-btn');
+    if(editBtn) editBtn.style.display = 'none';
+    if(saveBtn) saveBtn.style.display = 'inline-block';
+    
+    edited += 1;
+  });
+  
+  alert(`✓ ${edited} row(s) enabled for editing`);
+}
+
+document.addEventListener('DOMContentLoaded', ()=>{
+  document.querySelectorAll('#data-body-p1 .data-row').forEach(r=>{ initializeRowCommon(r); setupRowActionsP1(r); });
+  const addBtn = document.getElementById('addRowBtn-p1');
+  const editAllBtn = document.getElementById('editAllBtn-p1');
+  const saveAllBtn = document.getElementById('saveAllBtn-p1');
+  const validateBtn = document.getElementById('validateCalcBtn-p1');
+  const deleteSelectedBtn = document.getElementById('deleteSelectedBtn-p1');
+  const toggleShowBtn = document.getElementById('toggleShowSelectedBtn-p1');
+  const selectAllHeader = document.getElementById('selectAllHeader-p1');
+
+  if(addBtn) addBtn.onclick = addRowP1;
+  if(editAllBtn) editAllBtn.onclick = editAllP1;
+  if(saveAllBtn) saveAllBtn.onclick = saveAllP1;
+  if(validateBtn) validateBtn.onclick = runValidation;
+
+  // initialize date column filter button
+  const dateColBtn = document.getElementById('dateColFilterBtn');
+  if(dateColBtn){ dateColBtn.onclick = (e)=>{ e.stopPropagation(); const popup = document.getElementById('date-filter-popup'); if(popup && popup.style.display==='block'){ popup.style.display='none'; dateColBtn.classList.remove('active'); } else { openDateColumnFilterPopup(); } }; }
+  // wire value filters
+  const fyBtn = document.getElementById('fyColFilterBtn'); if(fyBtn) fyBtn.onclick = (e)=>{ e.stopPropagation(); openValueColumnFilter(fyBtn, 'financial_year', 'Financial Year'); fyBtn.dataset.valBtn='financial_year'; };
+  const statusBtn = document.getElementById('statusColFilterBtn'); if(statusBtn) statusBtn.onclick = (e)=>{ e.stopPropagation(); openValueColumnFilter(statusBtn, 'factory_status', 'Factory Status'); statusBtn.dataset.valBtn='factory_status'; };
+  const remarkBtn = document.getElementById('remarkColFilterBtn'); if(remarkBtn) remarkBtn.onclick = (e)=>{ e.stopPropagation(); openValueColumnFilter(remarkBtn, 'remark', 'Remark'); remarkBtn.dataset.valBtn='remark'; };
+  // wire numeric column buttons (data-col-btn)
+  document.querySelectorAll('.col-filter-icon[data-col-btn]').forEach(btn=>{ btn.onclick = (e)=>{ e.stopPropagation(); const col = btn.getAttribute('data-col-btn'); openNumericColumnFilter(btn, col); btn.dataset.colBtn = col; }; });
+
+  if(deleteSelectedBtn) deleteSelectedBtn.onclick = async ()=>{
+    const selected = Array.from(document.querySelectorAll('#data-body-p1 .select-row-checkbox:checked'));
+    if(!selected.length){ alert('No rows selected'); return; }
+    if(!confirm(`Delete ${selected.length} selected row(s)?`)) return;
+    // remove rows without id immediately and collect ids to delete on server
+    const ids = [];
+    selected.forEach(cb=>{
+      const r = cb.closest('.data-row'); if(!r) return; if(r.dataset.id) ids.push(r.dataset.id); else r.remove();
+    });
+    for(const id of ids){
+      try{
+        const res = await fetch("{% url 'u3_mseb_p1_delete_row' %}", { method:'POST', credentials:'include', headers:{'Content-Type':'application/json','X-CSRFToken':csrftoken}, body: JSON.stringify({id}) });
+        const j = await res.json().catch(()=>({}));
+        if(res.ok && j.success){ const row = document.querySelector(`.data-row[data-id="${id}"]`); if(row) row.remove(); }
+        else console.warn('Delete failed', id, j);
+      } catch(e){ console.error(e); }
+    }
+  };
+
+  if(toggleShowBtn) toggleShowBtn.onclick = ()=>{
+    const isFiltered = toggleShowBtn.dataset.filtered === 'true';
+    if(!isFiltered){ const selected = Array.from(document.querySelectorAll('#data-body-p1 .select-row-checkbox:checked')); if(!selected.length){ alert('No rows selected'); return; } document.querySelectorAll('#data-body-p1 .data-row').forEach(row=>{ const cb = row.querySelector('.select-row-checkbox'); if(!cb || !cb.checked) row.classList.add('hidden-by-filter'); else row.classList.remove('hidden-by-filter'); }); toggleShowBtn.textContent = '🔁 Show All'; toggleShowBtn.dataset.filtered = 'true'; }
+    else { document.querySelectorAll('#data-body-p1 .data-row.hidden-by-filter').forEach(r=> r.classList.remove('hidden-by-filter')); toggleShowBtn.textContent = '🔎 Show Selected'; toggleShowBtn.dataset.filtered = 'false'; }
+  };
+
+  if(selectAllHeader) selectAllHeader.onchange = (e)=>{ const checked = e.target.checked; document.querySelectorAll('#data-body-p1 .select-row-checkbox').forEach(cb=> cb.checked = checked); };
+
+  
+  // scroll table container to bottom to match original page behavior
+  const tableContainer = document.querySelector('.table-container');
+  if (tableContainer) tableContainer.scrollTop = tableContainer.scrollHeight;
+  // Normalize action buttons: only show Save for rows that are new or marked edited
+  (function normalizeActionButtons(){
+    const rows = Array.from(document.querySelectorAll('#data-body-p1 .data-row'));
+    rows.forEach(r=>{
+      const editBtn = r.querySelector('.edit-btn');
+      const saveBtn = r.querySelector('.save-btn');
+      const isNew = r.dataset.isNew === 'true';
+      const isEdited = r.dataset.isEdited === 'true';
+      if(isNew || isEdited){
+        if(saveBtn) saveBtn.style.display = 'inline-block';
+        if(editBtn) editBtn.style.display = 'none';
+        r.classList.add('editing-row');
+      } else {
+        if(saveBtn) saveBtn.style.display = 'none';
+        if(editBtn) editBtn.style.display = 'inline-block';
+        r.classList.remove('editing-row');
+      }
+    });
+  })();
+});
+// column/date filters removed (UI and handlers were deleted)
+
+/* ----------------- Calculation Validation UI ----------------- */
+function createValidationPopup(){
+  let p = document.getElementById('validation-popup'); if(p) return p;
+  p = document.createElement('div'); p.id='validation-popup'; p.className='col-filter-popup';
+  p.style.minWidth='520px'; p.style.maxWidth='900px';
+  p.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;"><strong>Validation Results</strong><div><button id="validation-apply-all" class="btn-primary">Apply All</button><button id="validation-close" class="btn-ghost" style="margin-left:8px;">Close</button></div></div>
+    <div id="validation-list" style="max-height:360px;overflow:auto;border-top:1px solid #eee;padding-top:8px;"></div>
+    <div style="text-align:right;margin-top:8px;"></div>
+  `;
+  document.body.appendChild(p);
+  p.querySelector('#validation-close').onclick = ()=>{ p.style.display='none'; };
+  p.querySelector('#validation-apply-all').onclick = ()=>{ applyAllValidationCorrections(); };
+  return p;
+}
+
+function openValidationPopup(){
+  const btn = document.getElementById('validateCalcBtn-p1'); const popup = createValidationPopup();
+  // position near button
+  const rect = btn.getBoundingClientRect(); popup.style.left = (rect.left + window.scrollX) + 'px'; popup.style.top = (rect.bottom + window.scrollY + 6) + 'px'; popup.style.display='block';
+  runValidation();
+}
+
+function runValidation(){
+  const popup = createValidationPopup(); const list = popup.querySelector('#validation-list'); list.innerHTML='';
+  const rows = Array.from(document.querySelectorAll('#data-body-p1 .data-row'));
+  if(rows.length <= 1){ list.innerHTML = '<div style="color:#666;padding:8px">Not enough rows to validate.</div>'; return; }
+  // Build minimal payload and call server-side validation endpoint
+  const payloadRows = rows.map(r=>({ date: r.querySelector('.date-input')?.value || r.querySelector('.date-display')?.textContent, kvah_mseb_morning: parseFormattedNumber(r.querySelector('.kvah_mseb_morning')?.value), kwh_mseb_morning: parseFormattedNumber(r.querySelector('.kwh_mseb_morning')?.value) }));
+  (async ()=>{
+    try{
+      const res = await fetch("{% url 'u3_mseb_p1_validate_rows' %}", { method:'POST', credentials:'include', headers:{'Content-Type':'application/json','X-CSRFToken':csrftoken}, body: JSON.stringify({rows: payloadRows}) });
+      const j = await res.json().catch(()=>({}));
+      if(!res.ok || !j.success){ list.innerHTML = '<div style="color:#c33;padding:8px">Validation failed on server.</div>'; return; }
+      const suggestions = j.suggestions || [];
+      if(!suggestions.length){ list.innerHTML = '<div style="color:#1866c1;padding:8px">No mismatches found — calculations look consistent.</div>'; return; }
+      for(const s of suggestions){
+        const idx = s.index; const row = rows[idx]; const date = row.querySelector('.date-input')?.value || row.querySelector('.date-display')?.textContent || (`row ${idx+1}`);
+        const expectedKv = s.expected_kvah_recorded; const expectedKwh = s.expected_kwh_recorded;
+        const item = document.createElement('div'); item.style.borderBottom='1px solid #eee'; item.style.padding='8px 4px';
+        item.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+            <div style="flex:1">
+              <div style="font-weight:700">${escapeHtml(String(date))}</div>
+              <div style="color:#666;font-size:13px">Row ${idx+1}</div>
+            </div>
+            <div style="min-width:320px;text-align:right">
+              <div>KVAH recorded: <strong style="margin-left:6px">${row.querySelector('.kvah_recorded')?.value||'-'}</strong> → expected <strong style="margin-left:6px">${expectedKv===null?'-':Number(expectedKv).toFixed(2)}</strong></div>
+              <div>KWH recorded: <strong style="margin-left:6px">${row.querySelector('.kwh_recorded')?.value||'-'}</strong> → expected <strong style="margin-left:6px">${expectedKwh===null?'-':Number(expectedKwh).toFixed(2)}</strong></div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:6px;margin-left:8px">
+              <button class="validation-accept btn-primary">Apply</button>
+              <button class="validation-ignore btn-ghost">Keep</button>
+            </div>
+          </div>`;
+        list.appendChild(item);
+        const acceptBtn = item.querySelector('.validation-accept'); const ignoreBtn = item.querySelector('.validation-ignore');
+        acceptBtn.onclick = ()=>{ const m = { index: idx, row: row, expectedKv: expectedKv, expectedKwh: expectedKwh }; applyValidationCorrection(m); item.style.opacity='0.6'; item.style.pointerEvents='none'; };
+        ignoreBtn.onclick = ()=>{ item.remove(); };
+      }
+    }catch(e){ console.error('runValidation server call failed', e); list.innerHTML = '<div style="color:#c33;padding:8px">Validation server error</div>'; }
+  })();
+}
+
+function applyValidationCorrection(m){
+  const row = m.row;
+  // If expected value is provided, set it; if expected is null ("-"), clear the recorded field
+  if(m.expectedKv !== null){ const el = row.querySelector('.kvah_recorded'); if(el) el.value = Number(m.expectedKv).toFixed(2); }
+  else { const el = row.querySelector('.kvah_recorded'); if(el) el.value = ''; }
+  if(m.expectedKwh !== null){ const el2 = row.querySelector('.kwh_recorded'); if(el2) el2.value = Number(m.expectedKwh).toFixed(2); }
+  else { const el2 = row.querySelector('.kwh_recorded'); if(el2) el2.value = ''; }
+  // recompute PF/CO2 for this row
+  computePfAndCo2(row, true);
+  // mark row as edited so user can save
+  markRowEdited(row);
+}
+
+function applyAllValidationCorrections(){ const popup = document.getElementById('validation-popup'); if(!popup) return; const items = Array.from(popup.querySelectorAll('#validation-list > div')); items.forEach(it=>{ if(it._mismatch) applyValidationCorrection(it._mismatch); }); popup.style.display='none'; alert('Applied corrections to suggested rows. Review and Save All to persist.'); }
+
+/* ----------------- Sequential validation flow ----------------- */
+/* Sequential validation UI removed — server-side validation endpoint is used instead. */
+
+function runValidationSequential(){
+  const rows = Array.from(document.querySelectorAll('#data-body-p1 .data-row'));
+  if(!rows.length){ alert('No rows'); return; }
+  // show spinner/status while scanning to provide feedback
+  validationSeqCancel = false;
+  const popup = createValidationSeqPopup(); const statusText = popup.querySelector('#seq-status-text'); const spinner = popup.querySelector('.validation-spinner');
+  // position the popup near the Validate button
+  const vbtn = document.getElementById('validateCalcBtn-p1'); if(vbtn){ const r = vbtn.getBoundingClientRect(); popup.style.left = (Math.min(Math.max(r.left, 8), window.innerWidth - 440)) + 'px'; popup.style.top = (r.bottom + 8) + 'px'; } else { popup.style.left = ((window.innerWidth - 440)/2) + 'px'; popup.style.top = '120px'; }
+  statusText.textContent = '';
+  spinner.style.display = 'inline-block'; statusText.textContent = 'Scanning rows...'; popup.querySelector('#seq-body').innerHTML = '';
+  // allow UI to render spinner
+  setTimeout(()=>{
+    const mismatches = [];
+    for(let i=0;i<rows.length-1;i++){
+      if(validationSeqCancel) break;
+      statusText.textContent = `Scanning row ${i+1} of ${rows.length}`;
+      const row = rows[i]; const next = rows[i+1];
+      const date = row.querySelector('.date-input')?.value || row.querySelector('.date-display')?.textContent || (`row ${i+1}`);
+      const morningKv = safeNumber(row.querySelector('.kvah_mseb_morning')?.value);
+      const nextMorningKv = safeNumber(next.querySelector('.kvah_mseb_morning')?.value);
+      const expectedKv = (nextMorningKv !== null && morningKv !== null) ? Math.max(0, (nextMorningKv - morningKv) * 10) : null;
+      const curKv = safeNumber(row.querySelector('.kvah_recorded')?.value);
+      const morningKwh = safeNumber(row.querySelector('.kwh_mseb_morning')?.value);
+      const nextMorningKwh = safeNumber(next.querySelector('.kwh_mseb_morning')?.value);
+      const expectedKwh = (nextMorningKwh !== null && morningKwh !== null) ? Math.max(0, (nextMorningKwh - morningKwh) * 10) : null;
+      const curKwh = safeNumber(row.querySelector('.kwh_recorded')?.value);
+      const expectedPf = (expectedKv !== null && expectedKv !== 0 && expectedKwh !== null) ? Number((expectedKwh / expectedKv).toFixed(2)) : null;
+      const curPf = safeNumber(row.querySelector('.pf_calculated')?.value);
+      const expectedCo2 = (expectedKwh !== null) ? Number(((expectedKwh / 1000) * 0.727).toFixed(2)) : null;
+      const curCo2 = safeNumber(row.querySelector('.co2_from_grid_tco2_mwh')?.value);
+      const eps = 0.02;
+      const anyMismatch = (
+        (expectedKv === null && curKv !== null) || (expectedKv !== null && Math.abs((curKv||0) - expectedKv) > eps)
+      ) || (
+        (expectedKwh === null && curKwh !== null) || (expectedKwh !== null && Math.abs((curKwh||0) - expectedKwh) > eps)
+      ) || (
+        (expectedPf === null && curPf !== null) || (expectedPf !== null && Math.abs((curPf||0) - expectedPf) > eps)
+      ) || (
+        (expectedCo2 === null && curCo2 !== null) || (expectedCo2 !== null && Math.abs((curCo2||0) - expectedCo2) > eps)
+      );
+      if(anyMismatch) mismatches.push({index:i,row:row,date:date, expectedKv, expectedKwh, expectedPf, expectedCo2, curKv, curKwh, curPf, curCo2});
+    }
+    spinner.style.display = 'none';
+    if(validationSeqCancel){ statusText.textContent = 'Validation cancelled'; setTimeout(()=>{ popup.style.display='none'; },800); return; }
+    if(!mismatches.length){ statusText.textContent = 'No mismatches found — calculations look consistent.'; setTimeout(()=>{ popup.style.display='none'; alert('No mismatches found — calculations look consistent.'); },900); return; }
+    let idx = 0; const body = popup.querySelector('#seq-body');
+    function showIndex(i){
+      if(i >= mismatches.length){ popup.style.display='none'; alert('Validation complete'); return; }
+      const m = mismatches[i]; body.innerHTML = '';
+      const info = document.createElement('div'); info.style.marginBottom='8px'; info.innerHTML = `<div style='font-weight:700'>${escapeHtml(String(m.date))} — Row ${m.index+1}</div>`;
+      const table = document.createElement('div'); table.style.marginTop='8px'; table.innerHTML = `
+        <div>KVAH recorded: <strong>${m.curKv===null?'-':m.curKv}</strong> → expected <strong>${m.expectedKv===null?'-':Number(m.expectedKv).toFixed(2)}</strong></div>
+        <div>KWH recorded: <strong>${m.curKwh===null?'-':m.curKwh}</strong> → expected <strong>${m.expectedKwh===null?'-':Number(m.expectedKwh).toFixed(2)}</strong></div>
+        <div>PF calculated: <strong>${m.curPf===null?'-':m.curPf}</strong> → expected <strong>${m.expectedPf===null?'-':Number(m.expectedPf).toFixed(2)}</strong></div>
+        <div>CO2 (tCO₂/MWh): <strong>${m.curCo2===null?'-':m.curCo2}</strong> → expected <strong>${m.expectedCo2===null?'-':Number(m.expectedCo2).toFixed(2)}</strong></div>
+      `;
+      body.appendChild(info); body.appendChild(table);
+      popup.style.display='block';
+      const accept = popup.querySelector('#seq-accept'); const keep = popup.querySelector('#seq-keep'); const stop = popup.querySelector('#seq-stop');
+      accept.onclick = async ()=>{ await applySeqCorrection(m); idx++; showIndex(idx); };
+      keep.onclick = ()=>{ idx++; showIndex(idx); };
+      stop.onclick = ()=>{ validationSeqCancel = true; popup.style.display='none'; };
+    }
+    showIndex(0);
+  }, 50);
+}
+
+async function applySeqCorrection(m){
+  const row = m.row;
+  // Apply expected values or clear when expected is null (i.e., expected '-' in UI)
+  if(m.expectedKv !== null){ const el = row.querySelector('.kvah_recorded'); if(el) el.value = Number(m.expectedKv).toFixed(2); } else { const el = row.querySelector('.kvah_recorded'); if(el) el.value = ''; }
+  if(m.expectedKwh !== null){ const el2 = row.querySelector('.kwh_recorded'); if(el2) el2.value = Number(m.expectedKwh).toFixed(2); } else { const el2 = row.querySelector('.kwh_recorded'); if(el2) el2.value = ''; }
+  if(m.expectedPf !== null){ const pf = row.querySelector('.pf_calculated'); if(pf) pf.value = Number(m.expectedPf).toFixed(2); } else { const pf = row.querySelector('.pf_calculated'); if(pf) pf.value = ''; }
+  if(m.expectedCo2 !== null){ const co2 = row.querySelector('.co2_from_grid_tco2_mwh'); if(co2) co2.value = Number(m.expectedCo2).toFixed(2); } else { const co2 = row.querySelector('.co2_from_grid_tco2_mwh'); if(co2) co2.value = ''; }
+  computePfAndCo2(row, true);
+  // mark and save immediately
+  markRowEdited(row);
+  // try to save this row to server
+  try{
+    // update popup status if present
+    const seqPopup = document.getElementById('validation-seq-popup');
+    let seqSpinner, seqStatusEl;
+    if(seqPopup){ seqSpinner = seqPopup.querySelector('.validation-spinner'); seqStatusEl = seqPopup.querySelector('#seq-status-text'); if(seqSpinner) seqSpinner.style.display='inline-block'; if(seqStatusEl) seqStatusEl.textContent = 'Saving...'; }
+    const ok = await saveRowImmediately(row);
+    if(ok){
+      // saved successfully, mark as not edited
+      row.dataset.isNew = 'false'; markRowUnedited(row);
+      if(seqSpinner) seqSpinner.style.display='none'; if(seqStatusEl) seqStatusEl.textContent = 'Saved';
+      // re-evaluate this row's calculations against next row to confirm mismatch resolved
+      try{
+        const next = row.nextElementSibling;
+        if(next && next.classList.contains('data-row')){
+          const morningKv = safeNumber(row.querySelector('.kvah_mseb_morning')?.value);
+          const nextMorningKv = safeNumber(next.querySelector('.kvah_mseb_morning')?.value);
+          const expectedKvNow = (nextMorningKv !== null && morningKv !== null) ? Math.max(0, (nextMorningKv - morningKv) * 10) : null;
+          const curKvNow = safeNumber(row.querySelector('.kvah_recorded')?.value);
+          const morningKwh = safeNumber(row.querySelector('.kwh_mseb_morning')?.value);
+          const nextMorningKwh = safeNumber(next.querySelector('.kwh_mseb_morning')?.value);
+          const expectedKwhNow = (nextMorningKwh !== null && morningKwh !== null) ? Math.max(0, (nextMorningKwh - morningKwh) * 10) : null;
+          const curKwhNow = safeNumber(row.querySelector('.kwh_recorded')?.value);
+          const eps2 = 0.05;
+          const kvStillMismatch = (expectedKvNow === null && curKvNow !== null) || (expectedKvNow !== null && Math.abs((curKvNow||0) - expectedKvNow) > eps2);
+          const kwhStillMismatch = (expectedKwhNow === null && curKwhNow !== null) || (expectedKwhNow !== null && Math.abs((curKwhNow||0) - expectedKwhNow) > eps2);
+          if(kvStillMismatch || kwhStillMismatch){
+            if(seqStatusEl) seqStatusEl.textContent = 'Saved — mismatch still present';
+            console.warn('Validation still finds mismatch after save for row', row.dataset.id || '(no id)', {expectedKvNow, curKvNow, expectedKwhNow, curKwhNow});
+          }
+        }
+      }catch(e){ console.error('Re-eval after save failed', e); }
+    } else {
+      // leave as edited so user can Save All manually
+      console.warn('Row save failed for validation correction');
+      if(seqSpinner) seqSpinner.style.display='none'; if(seqStatusEl) seqStatusEl.textContent = 'Save failed';
+    }
+  }catch(e){ console.error('Error saving corrected row', e); }
+}
+
+async function saveRowImmediately(row){
+  // validate single row decrease rule before immediate save
+  const valOk = validateRecordedNotLess([row]);
+  if(!valOk.ok){ alert(valOk.msg); return false; }
+  const payload = collectRowDataP1(row);
+  try{
+    const res = await fetch("{% url 'u3_mseb_p1_save_row' %}", { method:'POST', credentials:'include', headers: {'Content-Type':'application/json','X-CSRFToken':csrftoken}, body: JSON.stringify(payload) });
+    console.log('saveRowImmediately payload:', payload);
+    const text = await res.text(); let j={}; try{ j = text?JSON.parse(text):{} }catch(e){ console.log('saveRowImmediately parse error', e, text); }
+    console.log('saveRowImmediately response status:', res.status, 'body:', j);
+    if(res.ok && j.success){ if(j.id) row.dataset.id = j.id; return true; }
+    console.error('saveRowImmediately failed', res.status, j);
+    return false;
+  }catch(err){ console.error('saveRowImmediately exception', err); return false; }
+}
+
+/* ----------------- Value-list column filter (Financial Year / Status / Remark) ----------------- */
+function createValueColumnFilter(){
+  let popup = document.getElementById('value-filter-popup');
+  if(popup) return popup;
+  popup = document.createElement('div'); popup.id = 'value-filter-popup'; popup.className='col-filter-popup';
+  popup.innerHTML = `
+    <div class="row"><strong id="value-filter-title">Filter</strong></div>
+    <div class="row"><input type="text" id="value-filter-search" placeholder="Search" style="width:100%;padding:6px;border:1px solid #ddd;border-radius:4px;"/></div>
+    <div id="value-filter-list" style="max-height:220px;overflow:auto;margin-top:8px;margin-bottom:8px;"></div>
+    <div style="text-align:right;margin-top:8px;"><button id="value-filter-clear" class="btn-muted">Clear</button><button id="value-filter-apply" class="btn-primary">Apply</button></div>
+  `;
+  document.body.appendChild(popup);
+  popup.querySelector('#value-filter-search').oninput = (e)=>{
+    const q = e.target.value.toLowerCase(); popup.querySelectorAll('.value-filter-item').forEach(it=>{ const t = it.dataset.value.toLowerCase(); it.style.display = t.includes(q)?'block':'none'; });
+  };
+  popup.querySelector('#value-filter-clear').onclick = ()=>{ clearValueColumnFilter(); };
+  popup.querySelector('#value-filter-apply').onclick = ()=>{ applyValueColumnFilter(); };
+  document.addEventListener('click', (e)=>{ const activeBtn = document.querySelector('.col-filter-icon.active[data-val-btn]'); const p = document.getElementById('value-filter-popup'); if(!p) return; if(p.style.display==='none') return; if(activeBtn && (activeBtn.contains(e.target) || p.contains(e.target))) return; p.style.display='none'; if(activeBtn) activeBtn.classList.remove('active'); });
+  return popup;
+}
+
+function openValueColumnFilter(anchorBtn, fieldName, title){
+  const popup = createValueColumnFilter();
+  const list = popup.querySelector('#value-filter-list'); list.innerHTML=''; popup.querySelector('#value-filter-title').textContent = title || 'Filter'; popup.querySelector('#value-filter-search').value = '';
+  // Special-case: Factory Status -> fixed five options; Remark -> search-only
+  if(fieldName === 'factory_status'){
+    const opts = [
+      ['working','Working'],
+      ['weekoff','Week Off'],
+      ['holiday','Holiday'],
+      ['production_off','Production On:Staff Off'],
+      ['production_on','Production Off:Staff On']
+    ];
+    const counts = {};
+    document.querySelectorAll('#data-body-p1 .data-row').forEach(r=>{ const s = r.querySelector('.status-select'); const v = s? s.value : ''; counts[v] = (counts[v]||0) + 1; });
+    for(const [val,label] of opts){ const c = counts[val]||0; const it = document.createElement('div'); it.className='value-filter-item'; it.style.padding='6px 4px'; it.dataset.value = val; it.innerHTML = `<label style="display:flex;gap:8px;align-items:center;"><input type=checkbox class="value-filter-chk" value="${escapeHtml(val)}" checked/><span style="flex:1">${escapeHtml(label)} <small style='color:#666;margin-left:6px;'>(${c})</small></span></label>`; list.appendChild(it); }
+    const blankCount = counts['']||0; if(blankCount>0){ const it = document.createElement('div'); it.className='value-filter-item'; it.style.padding='6px 4px'; it.dataset.value=''; it.innerHTML = `<label style="display:flex;gap:8px;align-items:center;"><input type=checkbox class="value-filter-chk" value="(blank)" checked/><span style="flex:1">(blank) <small style='color:#666;margin-left:6px;'>(${blankCount})</small></span></label>`; list.appendChild(it); }
+  }
+  else if(fieldName === 'remark'){
+    // remark: only show search hint; list area is not used
+    list.innerHTML = '<div style="padding:6px 4px;color:#666;">Type text above and click Apply to filter remarks (contains)</div>';
+  }
+  else {
+    // default: collect unique values (financial_year etc.)
+    const vals = new Map();
+    document.querySelectorAll('#data-body-p1 .data-row').forEach(r=>{
+      const el = (fieldName==='financial_year')? r.querySelector('.fy-select') || r.querySelector('.fy-custom') : r.querySelector('.status-select');
+      if(!el) return; const v = (el.tagName==='SELECT'||el.tagName==='INPUT')? el.value : (el.textContent||''); const key = v===null||typeof v==='undefined'? '': String(v);
+      if(!vals.has(key)) vals.set(key,0); vals.set(key, vals.get(key)+1);
+    });
+    for(const [v,c] of vals){ const display = v || '(blank)'; const it = document.createElement('div'); it.className='value-filter-item'; it.style.padding='6px 4px'; it.dataset.value = display; it.innerHTML = `<label style="display:flex;gap:8px;align-items:center;"><input type=checkbox class="value-filter-chk" value="${escapeHtml(display)}" checked/><span style="flex:1">${escapeHtml(display)} <small style='color:#666;margin-left:6px;'>(${c})</small></span></label>`; list.appendChild(it); }
+  }
+  // position
+  const rect = anchorBtn.getBoundingClientRect(); popup.style.left = (rect.left + window.scrollX) + 'px'; popup.style.top = (rect.bottom + window.scrollY + 6) + 'px'; popup.style.display='block'; anchorBtn.classList.add('active'); popup.dataset.field = fieldName;
+}
+
+function applyValueColumnFilter(){
+  const popup = document.getElementById('value-filter-popup'); if(!popup) return; const field = popup.dataset.field;
+  // remark: search-only
+  if(field === 'remark'){
+    const q = (popup.querySelector('#value-filter-search').value||'').toLowerCase().trim();
+    if(q===''){ alert('Enter search text'); return; }
+    document.querySelectorAll('#data-body-p1 .data-row').forEach(r=>{ const ri = r.querySelector('.remark'); const v = ri? (ri.value||'').toLowerCase() : ''; if(v.includes(q)) r.classList.remove('hidden-by-date-col-filter'); else r.classList.add('hidden-by-date-col-filter'); });
+    popup.style.display='none'; return;
+  }
+
+  const checks = Array.from(popup.querySelectorAll('.value-filter-chk')).filter(c=>c.checked).map(c=>c.value);
+  document.querySelectorAll('#data-body-p1 .data-row').forEach(r=>{
+    let v = '';
+    if(field==='financial_year'){ const s = r.querySelector('.fy-select'); const c = r.querySelector('.fy-custom'); v = (s && s.value==='custom' && c)? c.value : (s? s.value : ''); }
+    else if(field==='factory_status' || field==='status'){ const si = r.querySelector('.status-select'); v = si? si.value : ''; }
+    v = (v===null||typeof v==='undefined')? '': String(v);
+    const isBlankChecked = checks.includes('(blank)');
+    if((v==='' && !isBlankChecked) || (v!=='' && !checks.includes(v))) r.classList.add('hidden-by-date-col-filter'); else r.classList.remove('hidden-by-date-col-filter');
+  });
+  popup.style.display='none'; const activeBtn = document.querySelector('.col-filter-icon.active[data-val-btn]'); if(activeBtn) activeBtn.classList.add('active');
+}
+
+function clearValueColumnFilter(){ document.querySelectorAll('#data-body-p1 .data-row.hidden-by-date-col-filter').forEach(r=> r.classList.remove('hidden-by-date-col-filter')); const popup = document.getElementById('value-filter-popup'); if(popup) popup.style.display='none'; const activeBtn = document.querySelector('.col-filter-icon.active[data-val-btn]'); if(activeBtn) activeBtn.classList.remove('active'); }
+
+function escapeHtml(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+/* ----------------- Numeric column filter: sort asc/desc and in-range ----------------- */
+function createNumericColumnFilter(){
+  let popup = document.getElementById('numeric-filter-popup'); if(popup) return popup;
+  popup = document.createElement('div'); popup.id='numeric-filter-popup'; popup.className='col-filter-popup';
+  popup.innerHTML = `
+    <div class="row"><strong id="numeric-filter-title">Numeric Filter</strong></div>
+    <div class="numeric-sort-row">
+      <button id="numeric-sort-asc" class="btn-ghost">Sort: Min→Max</button>
+      <button id="numeric-sort-desc" class="btn-ghost">Sort: Max→Min</button>
+    </div>
+    <div class="numeric-range-row">
+      <label style="min-width:60px;">In range:</label>
+      <input type="number" id="numeric-min" placeholder="Min" />
+      <span style="color:#666;">—</span>
+      <input type="number" id="numeric-max" placeholder="Max" />
+    </div>
+    <div style="text-align:right;margin-top:8px;padding:0 8px;"><button id="numeric-clear" class="btn-muted">Clear</button><button id="numeric-apply" class="btn-primary">Apply</button></div>
+  `;
+  document.body.appendChild(popup);
+  popup.querySelector('#numeric-sort-asc').onclick = ()=>{
+    const btn = popup.querySelector('#numeric-sort-asc'); btn.classList.add('numeric-active');
+    sortNumericColumn(popup.dataset.field, true);
+    setTimeout(()=>{ btn.classList.remove('numeric-active'); popup.style.display='none'; }, 260);
+  };
+  popup.querySelector('#numeric-sort-desc').onclick = ()=>{
+    const btn = popup.querySelector('#numeric-sort-desc'); btn.classList.add('numeric-active');
+    sortNumericColumn(popup.dataset.field, false);
+    setTimeout(()=>{ btn.classList.remove('numeric-active'); popup.style.display='none'; }, 260);
+  };
+  popup.querySelector('#numeric-clear').onclick = ()=>{ clearNumericColumnFilter(); };
+  popup.querySelector('#numeric-apply').onclick = ()=>{ applyNumericColumnFilter(); };
+  document.addEventListener('click', (e)=>{ const activeBtn = document.querySelector('.col-filter-icon.active[data-col-btn]'); const p = document.getElementById('numeric-filter-popup'); if(!p) return; if(p.style.display==='none') return; if(activeBtn && (activeBtn.contains(e.target) || p.contains(e.target))) return; p.style.display='none'; if(activeBtn) activeBtn.classList.remove('active'); });
+  return popup;
+}
+
+function openNumericColumnFilter(anchorBtn, fieldName){ const popup = createNumericColumnFilter(); const rect = anchorBtn.getBoundingClientRect(); popup.style.left = (rect.left + window.scrollX) + 'px'; popup.style.top = (rect.bottom + window.scrollY + 6) + 'px'; popup.style.display='block'; popup.dataset.field = fieldName; anchorBtn.classList.add('active'); }
+
+function applyNumericColumnFilter(){ const popup = document.getElementById('numeric-filter-popup'); if(!popup) return; const field = popup.dataset.field; const min = popup.querySelector('#numeric-min').value; const max = popup.querySelector('#numeric-max').value; const minN = min===''?null:Number(min); const maxN = max===''?null:Number(max); document.querySelectorAll('#data-body-p1 .data-row').forEach(r=>{ const inp = r.querySelector('.' + field); const v = inp? safeNumber(inp.value) : null; let keep=true; if(v===null) keep=false; else{ if(minN!==null && v<minN) keep=false; if(maxN!==null && v>maxN) keep=false; } if(!keep) r.classList.add('hidden-by-date-col-filter'); else r.classList.remove('hidden-by-date-col-filter'); }); popup.style.display='none'; }
+
+function clearNumericColumnFilter(){ document.querySelectorAll('#data-body-p1 .data-row.hidden-by-date-col-filter').forEach(r=> r.classList.remove('hidden-by-date-col-filter')); const p = document.getElementById('numeric-filter-popup'); if(p) p.style.display='none'; const activeBtn = document.querySelector('.col-filter-icon.active[data-col-btn]'); if(activeBtn) activeBtn.classList.remove('active'); }
+
+function sortNumericColumn(fieldName, asc=true){ const tbody = document.getElementById('data-body-p1'); if(!tbody) return; const rows = Array.from(tbody.querySelectorAll('.data-row')); rows.sort((a,b)=>{ const va = safeNumber(a.querySelector('.'+fieldName)?.value); const vb = safeNumber(b.querySelector('.'+fieldName)?.value); const aa = (va===null)? -Infinity : va; const bb = (vb===null)? -Infinity : vb; return asc ? (aa-bb) : (bb-aa); }); rows.forEach(r=> tbody.appendChild(r)); }
+
+/* ----------------- Per-column Date filter (Excel-like) ----------------- */
+function createDateColumnFilter(){
+  // lazy create popup anchored to header button
+  let popup = document.getElementById('date-filter-popup');
+  if(popup) return popup;
+  popup = document.createElement('div'); popup.id = 'date-filter-popup'; popup.className = 'col-filter-popup';
+  popup.innerHTML = `
+    <div class="row">
+      <label>Operator</label>
+      <select id="date-col-op">
+        <option value="equals">Equals</option>
+        <option value="before">Before</option>
+        <option value="after">After</option>
+        <option value="between">Between</option>
+      </select>
+    </div>
+    <div class="row" id="date-col-inputs">
+      <input type="date" id="date-col-val1" style="margin-right:6px;" />
+      <input type="date" id="date-col-val2" style="display:none;" />
+    </div>
+    <div style="text-align:right;margin-top:8px;">
+      <button id="date-col-clear" class="btn-muted">Clear</button>
+      <button id="date-col-apply" class="btn-primary">Apply</button>
+    </div>
+  `;
+  document.body.appendChild(popup);
+
+  const op = popup.querySelector('#date-col-op'); const val1 = popup.querySelector('#date-col-val1'); const val2 = popup.querySelector('#date-col-val2');
+  op.onchange = ()=>{ if(op.value==='between'){ val2.style.display='inline-block'; } else { val2.style.display='none'; val2.value=''; } };
+  popup.querySelector('#date-col-clear').onclick = ()=>{ clearDateColumnFilter(); };
+  popup.querySelector('#date-col-apply').onclick = ()=>{ applyDateColumnFilter(); };
+  // close clicking outside
+  document.addEventListener('click', (e)=>{ const btn = document.getElementById('dateColFilterBtn'); if(!btn) return; const popped = document.getElementById('date-filter-popup'); if(!popped) return; if(popped.style.display==='none') return; if(btn.contains(e.target) || popped.contains(e.target)) return; popped.style.display='none'; btn.classList.remove('active'); });
+  return popup;
+}
+
+function openDateColumnFilterPopup(){
+  const btn = document.getElementById('dateColFilterBtn'); if(!btn) return;
+  const popup = createDateColumnFilter();
+  // position under button
+  const rect = btn.getBoundingClientRect(); popup.style.left = (rect.left + window.scrollX) + 'px'; popup.style.top = (rect.bottom + window.scrollY + 6) + 'px';
+  popup.style.display = 'block'; btn.classList.add('active');
+}
+
+function applyDateColumnFilter(){
+  const popup = document.getElementById('date-filter-popup'); if(!popup) return;
+  const op = popup.querySelector('#date-col-op').value; const v1 = popup.querySelector('#date-col-val1').value; const v2 = popup.querySelector('#date-col-val2').value;
+  if(!v1){ alert('Please select a date'); return; }
+  document.querySelectorAll('#data-body-p1 .data-row').forEach(row=>{
+    const di = row.querySelector('.date-input'); const rowDate = di && di.value ? di.value : null;
+    let keep = false;
+    if(!rowDate) keep = false;
+    else {
+      if(op==='equals') keep = (rowDate === v1);
+      else if(op==='before') keep = (rowDate < v1);
+      else if(op==='after') keep = (rowDate > v1);
+      else if(op==='between') {
+        if(!v2){ keep = (rowDate === v1); }
+        else keep = (rowDate >= v1 && rowDate <= v2);
+      }
+    }
+    if(!keep) row.classList.add('hidden-by-date-col-filter'); else row.classList.remove('hidden-by-date-col-filter');
+  });
+  // close popup
+  popup.style.display='none'; document.getElementById('dateColFilterBtn').classList.add('active');
+}
+
+function clearDateColumnFilter(){
+  document.querySelectorAll('#data-body-p1 .data-row.hidden-by-date-col-filter').forEach(r=> r.classList.remove('hidden-by-date-col-filter'));
+  const popup = document.getElementById('date-filter-popup'); if(popup){ popup.querySelector('#date-col-val1').value=''; popup.querySelector('#date-col-val2').value=''; popup.style.display='none'; }
+  const btn = document.getElementById('dateColFilterBtn'); if(btn) btn.classList.remove('active');
+}
+
+
+function updatePFAndCO2(row) {
+  const kwhRecordedInput = row.querySelector('.kwh_recorded');
+  const kvahRecordedInput = row.querySelector('.kvah_recorded');
+  const pfInput = row.querySelector('.pf_calculated');
+  const co2Input = row.querySelector('.co2_from_grid_tco2_mwh');
+
+  if (!kwhRecordedInput || !kvahRecordedInput) return;
+
+  const calculate = () => {
+    const kwh = safeNumber(kwhRecordedInput.value);
+    const kvah = safeNumber(kvahRecordedInput.value);
+
+    /* PF calculation */
+    if (kwh !== null && kvah !== null && kvah > 0) {
+      pfInput.value = (kwh / kvah).toFixed(2);
+    } else {
+      pfInput.value = '';
+    }
+
+    /* CO2 calculation */
+    if (kwh !== null) {
+      co2Input.value = ((kwh / 1000) * 0.727).toFixed(2);
+    } else {
+      co2Input.value = '';
+    }
+  };
+
+  /* Recalculate when KWH/KVAH recorded changes */
+  kwhRecordedInput.addEventListener('input', calculate);
+  kvahRecordedInput.addEventListener('input', calculate);
+
+  /* Initial calculation */
+  calculate();
+}
+
+// Utility: copy text to clipboard with fallback to hidden textarea
+async function copyErrorToClipboard(text){
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    return navigator.clipboard.writeText(text);
+  }
+  return new Promise((resolve, reject)=>{
+    try{
+      const ta = document.createElement('textarea'); ta.value = text; ta.style.position='fixed'; ta.style.left='-9999px'; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta); resolve();
+    }catch(e){ reject(e); }
+  });
+}
+
+function insertHiddenErrorText(text){
+  let holder = document.getElementById('bulk-save-error-holder');
+  if(!holder){ holder = document.createElement('textarea'); holder.id = 'bulk-save-error-holder'; holder.style.position='fixed'; holder.style.left='10px'; holder.style.bottom='10px'; holder.style.width='500px'; holder.style.height='200px'; holder.style.zIndex = 9999; document.body.appendChild(holder); }
+  holder.value = text;
+  holder.style.display = 'block';
+}
+
+/* Remark modal: create lazily and manage open/close */
+let __remarkModal = null;
+let __remarkModalRow = null;
+function createRemarkModal(){
+  if(__remarkModal) return __remarkModal;
+  const modal = document.createElement('div');
+  modal.id = 'remark-modal';
+  modal.style.position = 'fixed';
+  modal.style.left = '50%';
+  modal.style.top = '50%';
+  modal.style.transform = 'translate(-50%, -50%)';
+  modal.style.background = '#fff';
+  modal.style.border = '1px solid rgba(0,0,0,0.12)';
+  modal.style.boxShadow = '0 8px 30px rgba(0,0,0,0.12)';
+  modal.style.zIndex = 10000;
+  modal.style.padding = '12px';
+  modal.style.display = 'none';
+  const ta = document.createElement('textarea'); ta.id = 'remark-modal-text'; ta.style.width = '560px'; ta.style.height = '180px'; ta.style.fontSize='14px'; ta.style.padding='8px';
+  const btnSave = document.createElement('button'); btnSave.textContent='Save'; btnSave.className='btn-primary'; btnSave.style.margin='8px';
+  const btnCancel = document.createElement('button'); btnCancel.textContent='Cancel'; btnCancel.className='btn-muted'; btnCancel.style.margin='8px';
+  const hdr = document.createElement('div'); hdr.style.display='flex'; hdr.style.justifyContent='space-between'; hdr.style.alignItems='center'; hdr.style.marginBottom='8px'; const title = document.createElement('div'); title.textContent='Edit Remark'; title.style.fontWeight='700'; hdr.appendChild(title);
+  modal.appendChild(hdr);
+  modal.appendChild(ta);
+  const ctrl = document.createElement('div'); ctrl.style.textAlign='right'; ctrl.appendChild(btnCancel); ctrl.appendChild(btnSave); modal.appendChild(ctrl);
+  document.body.appendChild(modal);
+  btnCancel.onclick = ()=>{ modal.style.display='none'; __remarkModalRow=null; };
+  btnSave.onclick = ()=>{ if(!__remarkModalRow) { modal.style.display='none'; return; } const val = document.getElementById('remark-modal-text').value; const inp = __remarkModalRow.querySelector('.remark'); if(inp){ inp.value = val; markRowEdited(__remarkModalRow); } modal.style.display='none'; __remarkModalRow=null; };
+  __remarkModal = modal;
+  return modal;
+}
+
+function openRemarkModal(row){
+  const modal = createRemarkModal();
+  __remarkModalRow = row;
+  const inp = row.querySelector('.remark');
+  const ta = document.getElementById('remark-modal-text');
+  if(ta) ta.value = inp? inp.value : '';
+  modal.style.display='block';
+  ta.focus();
+}
+
+</script>
+{% endblock content %}

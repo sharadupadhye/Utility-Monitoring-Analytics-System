@@ -1,0 +1,268 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>{% block title %}Monitoring System{% endblock %}</title>
+
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+<style>
+body {
+    padding-top: 85px;
+    background:#eef3fb;
+}
+
+/* ================= NAVBAR ================= */
+.navbar {
+    min-height: 72px;
+    padding: 0.4rem 1rem;
+    background: linear-gradient(90deg, #d7dbe1, #d7dbe1);
+    box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+    display:flex;
+    align-items:center;
+}
+.nav-link {
+    font-weight:500;
+    color:#185BAE !important;
+    border-radius:6px;
+    font-size:1rem;
+    padding:3px 6px !important;
+}
+.nav-link.active { background-color:#185BAE !important; color:#fff !important; }
+
+/* ================= CENTER COMPANY ================= */
+.company-center {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    text-align:center;
+    line-height:1.2;
+}
+.company-center h3 {
+    font-weight:700;
+    color:#185BAE;
+    margin:0;
+    font-size:1.35rem;
+}
+.company-center small {
+    font-weight:700;
+    color:#f3f87a;
+    font-size:1.1rem;
+}
+
+/* ================= SIDEBAR ================= */
+#sidebar {
+    width:230px;
+    position:fixed;
+    top:72px;
+    left:-230px;
+    height:100%;
+    background-color:#f8f9fa;
+    border-right:1px solid #ccc;
+    transition:left 0.3s ease;
+    z-index:2040;
+    padding-top:20px;
+}
+#sidebar ul {
+    list-style:none;
+    padding-left:0;
+}
+
+/* ---- sidebar links ---- */
+#sidebar ul li a {
+    display:flex;
+    align-items:flex-start;
+    gap:8px;
+    color:#185BAE;
+    padding:10px 20px;
+    text-decoration:none;
+    font-weight:500;
+    transition:background 0.3s,color 0.3s;
+}
+#sidebar ul li a:hover,
+#sidebar ul li a.active {
+    background-color:#185BAE;
+    color:#fff;
+}
+
+/* ---- icon alignment ---- */
+#sidebar ul li a i {
+    min-width:18px;
+    margin-top:3px;
+}
+
+/* ---- multiline text ---- */
+.menu-text {
+    line-height:1.2;
+    display:inline-block;
+}
+
+/* ================= CONTENT ================= */
+.content-wrapper {
+    transition: margin-left 0.3s ease;
+    max-width:100%;
+    margin-left:auto;
+    margin-right:auto;
+    padding:30px 25px;
+    background:#ffffff;
+    border-radius:10px;
+    box-shadow:0px 2px 12px rgba(0,0,0,0.08);
+}
+
+/* ================= RIGHT INFO ================= */
+#datetime {
+    font-size:0.9rem;
+    font-weight:600;
+    color:#f3f87a;
+    background: rgba(0,0,0,0.25);
+    padding:6px 12px;
+    border-radius:8px;
+}
+.btn-login-logout {
+    background-color:#185BAE;
+    color:#f3f87a;
+    font-weight:bold;
+    font-size:0.9rem;
+    border-radius:6px;
+    padding:3px 8px;
+}
+</style>
+{% block extra_css %}{% endblock %}
+</head>
+
+<body>
+
+<!-- ================= NAVBAR ================= -->
+<nav class="navbar navbar-expand-lg navbar-dark position-fixed w-100" style="z-index:2050;top:0;">
+<div class="container-fluid d-flex align-items-center">
+
+    <div class="d-flex align-items-center">
+        <button class="btn btn-light me-2" id="toggleSidebar">
+            <i class="fas fa-bars" style="color:#185BAE;"></i>
+        </button>
+        <a class="navbar-brand d-flex align-items-center ms-1" href="{% url 'home' %}">
+            <img src="{% static 'images/logo9.png' %}" height="48">
+        </a>
+    </div>
+
+    <div class="company-center">
+        <h3>Cilicant Private Limited</h3>
+        <small>Unit 4</small>
+    </div>
+
+    <div class="d-flex align-items-center ms-auto">
+        <span id="datetime" class="me-3"></span>
+        <button class="btn btn-sm btn-login-logout" disabled>Login</button>
+    </div>
+</div>
+</nav>
+
+<!-- ================= SIDEBAR ================= -->
+<div id="sidebar">
+<ul>
+
+{% comment %} <li>
+<a href="{% url 'old_reference' %}" class="{% if request.resolver_match.url_name == 'old_reference' %}active{% endif %}">
+    <i class="fas fa-book icon-old-reference"></i>
+    Old Reference Page
+</a>
+</li> {% endcomment %}
+
+<li>
+<a href="{% url 'mseb_unit4' %}" class="{% if request.resolver_match.url_name == 'mseb_unit4' %}active{% endif %}">
+    <i class="fas fa-bolt icon-mseb"></i>
+    Grid/MSEB Electricity Consumption
+</a>
+</li>
+
+{% comment %} <li>
+<a href="{% url 'dg_unit3' %}" class="{% if request.resolver_match.url_name == 'dg_unit3' %}active{% endif %}">
+    <i class="fas fa-gas-pump icon-dg"></i>
+    Disel Generator Electricity generation and other Details
+</a>
+</li>
+
+<li>
+<a href="{% url 'solar_unit3' %}" class="{% if request.resolver_match.url_name == 'solar_unit3' %}active{% endif %}">
+    <i class="fas fa-solar-panel icon-solar"></i>
+     Solar Electricity Generation & Other Details
+</a>
+</li>
+
+<li>
+<a href="{% url 'mseb_bill_unit3' %}" class="{% if request.resolver_match.url_name == 'mseb_bill_unit3' %}active{% endif %}">
+    <i class="fas fa-file-invoice icon-mseb-bill"></i>
+    MSEB Bill Details
+</a>
+</li>
+
+<li>
+<a href="{% url 'energy_fuel_unit3' %}" class="{% if request.resolver_match.url_name == 'energy_fuel_unit3' %}active{% endif %}">
+    <i class="fas fa-fire icon-energy-fuel"></i>
+    Energy and Fuel Details
+</a>
+</li>
+
+<li>
+<a href="{% url 'utility_hvac_electricity_unit3' %}"
+   class="{% if request.resolver_match.url_name == 'utility_hvac_electricity_unit3' %}active{% endif %}">
+    <i class="fas fa-water icon-utility-hvac"></i>
+    <span class="menu-text">
+        Utility And HVAC<br>
+        Electricity Details
+    </span>
+</a>
+</li>
+
+<li>
+<a href="{% url 'utility_run_hours_unit3' %}" class="{% if request.resolver_match.url_name == 'utility_run_hours_unit3' %}active{% endif %}">
+    <i class="fas fa-clock icon-run-hours"></i>
+    Utility Run Hours
+</a>
+</li> {% endcomment %}
+
+</ul>
+</div>
+
+<!-- ================= CONTENT ================= -->
+<div class="content-wrapper container" id="mainContent">
+{% block content %}{% endblock %}
+</div>
+
+<!-- ================= SCRIPTS ================= -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+<script>
+const sidebar = document.getElementById('sidebar');
+const toggleBtn = document.getElementById('toggleSidebar');
+const mainContent = document.getElementById('mainContent');
+let sidebarOpen = false;
+
+function openSidebar(){ sidebar.style.left='0'; sidebarOpen=true; }
+function closeSidebar(){ sidebar.style.left='-230px'; sidebarOpen=false; }
+
+toggleBtn.addEventListener('click', e=>{
+    e.stopPropagation();
+    sidebarOpen ? closeSidebar() : openSidebar();
+});
+mainContent.addEventListener('click', closeSidebar);
+
+function updateDateTime(){
+    document.getElementById('datetime').textContent =
+    new Date().toLocaleString('en-GB',{weekday:'short',year:'numeric',month:'short',day:'numeric',
+    hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}).toUpperCase();
+}
+updateDateTime(); setInterval(updateDateTime,1000);
+</script>
+
+<footer class="text-center py-2 mt-4" style="font-size:0.7rem;color:#185BAE;font-weight:600;">
+UTILITY • Monitoring System • Version 1.0<br>
+<small>Updated on: 18-11-2025</small>
+</footer>
+
+{% block extra_js %}{% endblock %}
+</body>
+</html>

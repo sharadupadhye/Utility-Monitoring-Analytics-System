@@ -1,0 +1,405 @@
+:root {
+  /* refreshed color palette */
+  --primary-color: #0b5ed7; /* vivid blue */
+  --primary-600: #084db0;
+  --accent-color: #ffb86b; /* warm accent */
+  --accent-600: #f59e3b;
+  --muted-color: #6b7280; /* gray-600 */
+  --text-color: #0f1724;
+  --border-color: rgba(15,23,36,0.08);
+  --header-bg: linear-gradient(180deg, rgba(11,94,215,0.06), rgba(11,94,215,0.02));
+  --first-header-height: 32px; /* default, updated by JS on load/resize */
+  --select-col-width: 48px; /* width for selection column */
+}
+.page-wrap { background: #eef3fb; padding: 20px 15px; }
+.header { text-align: center; font-weight: 700; color: var(--primary-color); letter-spacing: 1px; margin-bottom: 14px; font-size: 1.4rem; }
+.table-container { max-height: 500px; overflow-y: auto; border: 1px solid var(--border-color); position: relative; }
+table { border-collapse: collapse; width: 100%; min-width: 1600px; text-align: center; font-size: 14px; }
+th, td { border: 1px solid var(--border-color); padding: 7px; white-space: nowrap; text-align: center; }
+
+.group-header th { 
+  background: var(--header-bg); 
+  font-weight: 700; 
+  text-transform: uppercase; 
+  color: var(--primary-color); 
+}
+
+/* ================================
+   FIX: Make BOTH HEADER ROWS STICKY
+   Excel-like freeze pane
+   ================================ */
+
+/* Remove old sticky behavior */
+thead tr:nth-child(1) th, 
+thead tr:nth-child(2) th { 
+  background: #f7f9ff;
+}
+
+/* First Header Row (Group Header) */
+thead tr.group-header th {
+  position: sticky;
+  top: 0;
+  z-index: 50;              /* stay above row 2 and body */
+  background: #eaf4ff;      /* opaque background so body doesn't show through */
+  box-shadow: 0 2px 6px rgba(11,94,215,0.06);
+}
+
+/* Second Header Row (Column Names) */
+thead tr:nth-child(2) th {
+  position: sticky;
+  top: var(--first-header-height); /* height set dynamically via JS */
+  z-index: 40;
+  background: #f7fbff;       /* slightly different opaque color */
+}
+
+/* ================================
+   Sticky left columns: selection + date
+   ================================ */
+/* Selection column (first column) - group header */
+thead tr.group-header th:first-child {
+  position: sticky;
+  left: 0;
+  top: 0; /* group header sits at top */
+  z-index: 52; /* above group header cells to ensure checkbox visible */
+  background: #eaf4ff;
+  width: var(--select-col-width);
+  min-width: var(--select-col-width);
+}
+
+/* Selection column (first column) - second header row */
+thead tr:nth-child(2) th:first-child {
+  position: sticky;
+  left: 0;
+  top: var(--first-header-height);
+  z-index: 42;
+  background: #f7fbff;
+  width: var(--select-col-width);
+  min-width: var(--select-col-width);
+}
+
+/* Date column (now second column) */
+thead tr:nth-child(2) th:nth-child(2),
+tbody tr td:nth-child(2) {
+  position: sticky;
+  left: var(--select-col-width);
+  top: var(--first-header-height);
+  z-index: 41;
+  background: #f7fbff;
+}
+
+/* Single-row tables: ensure header stays sticky when there's no group header */
+thead tr:not(.group-header) th {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  background: #eaf4ff;
+}
+
+thead tr:not(.group-header) th:first-child {
+  position: sticky;
+  left: 0;
+  top: 0;
+  z-index: 52;
+  background: #eaf4ff;
+}
+
+/* Body selection cells */
+tbody tr td:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 20;
+  background: white;
+  width: var(--select-col-width);
+  min-width: var(--select-col-width);
+}
+
+/* Ensure group header spacing for column spanning remains behind sticky cells */
+thead tr.group-header th { z-index: 12; }
+
+/* ================================ */
+
+tr:hover td { background: #f5faff; }
+input, select { border: 1px solid #bfcfe8; border-radius: 6px; padding: 4px 6px; font-size: 13px; background: white; text-align: center; }
+.add-row-btn { margin-top: 12px; padding: 8px 15px; border-radius: 6px; border: 2px solid var(--primary-color); color: var(--primary-color); background: white; transition: 0.3s; }
+.add-row-btn:hover { background: var(--primary-color); color: white; }
+
+.action-buttons button {
+  padding: 5px 8px;
+  margin: 2px;
+  border-radius: 5px;
+  border: 1px solid var(--primary-color);
+  background: white;
+  color: var(--primary-color);
+  font-size: 12px;
+  cursor: pointer;
+}
+.action-buttons button:hover { background: var(--primary-color); color: white; }
+
+.date-display { cursor:pointer; }
+.fy-custom { width:90px; display:none; }
+
+.table-buttons {
+  margin-top: 10px;
+  padding: 12px 14px;
+  background: linear-gradient(180deg, #f8fbff, #eef6ff);
+  /* keep controls below the table (non-sticky) */
+  position: static;
+  width: 100%;
+  max-width: 1200px;
+  margin-left: auto;
+  margin-right: auto;
+  border-top: 1px solid rgba(0,0,0,0.06);
+  box-shadow: 0 2px 10px rgba(14,42,84,0.04);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* Column filter icon and popup */
+.col-filter-icon{
+  margin-left:6px;
+  background:transparent;
+  border:1px solid rgba(15,23,36,0.06);
+  border-radius:4px;
+  padding:2px 6px;
+  cursor:pointer;
+}
+.col-filter-icon.active{ background: linear-gradient(180deg,#eef6ff,#e3f0ff); }
+.col-filter-popup{
+  position: absolute;
+  z-index: 12000;
+  background: white;
+  border: 1px solid rgba(0,0,0,0.12);
+  box-shadow: 0 8px 30px rgba(0,0,0,0.12);
+  padding:10px 12px;
+  border-radius:6px;
+  display:none;
+  min-width:220px;
+}
+.validation-spinner{ width:18px; height:18px; border:3px solid #e6eefc; border-top-color:var(--primary-color); border-radius:50%; display:inline-block; vertical-align:middle; margin-right:8px; animation:validation-spin 1s linear infinite; }
+@keyframes validation-spin{ from{transform:rotate(0deg);} to{transform:rotate(360deg);} }
+.col-filter-popup .row{ margin-bottom:8px; padding:6px 8px; }
+.hidden-by-date-col-filter{ display:none !important; }
+/* Space between Clear and Apply buttons inside filter popups */
+.col-filter-popup .btn-muted { margin-right: 8px; }
+/* Ensure inputs inside popup don't overflow the popup width */
+.col-filter-popup input,
+.col-filter-popup select,
+.col-filter-popup textarea {
+  max-width: 100%;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+.col-filter-popup #value-filter-list { max-width:100%; }
+.col-filter-popup .value-filter-item { word-break:break-word; }
+/* Numeric popup spacing and active button styles */
+.col-filter-popup .numeric-sort-row { padding: 8px 8px; display:flex; gap:8px; }
+.col-filter-popup .numeric-range-row { padding: 8px 8px; display:flex; gap:8px; align-items:center; }
+.col-filter-popup .numeric-range-row input { width: 100px; }
+.col-filter-popup .numeric-active {
+  background: linear-gradient(180deg,#e6f0ff,#d6eaff) !important;
+  color: #084db0 !important;
+  border-color: #084db0 !important;
+  box-shadow: 0 4px 12px rgba(8,77,176,0.12) !important;
+}
+.table-buttons .tb-actions,
+.table-buttons .tb-datefilter,
+.table-buttons .tb-colfilter {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+.table-buttons button { margin: 0; }
+
+/* small inline filter inputs */
+.date-filter-input { padding: 8px 10px; border-radius: 8px; border: 1px solid #d6e4fb; margin: 0; background: white; min-width: 160px; }
+.col-filter-input { padding: 6px 8px; border-radius: 6px; border: 1px solid #bfcfe8; margin: 0 6px; width: 110px; }
+
+.filter-label { color: #3b557f; font-weight:600; margin-right:6px; font-size:13px }
+
+/* Visual styles for primary/secondary buttons */
+.btn-primary { background: var(--primary-color); color: white; border-color: var(--primary-color); }
+.btn-danger { background: #e74c3c; color: white; border-color: #e74c3c; }
+.btn-muted { background: #95a5a6; color: white; border-color: #95a5a6; }
+.btn-ghost { background: white; color: #2c3e50; border-color: #d0d8e6; }
+
+/* always arrange as three stacked rows: actions, date-filter, column-filter */
+/* Keep the three control rows centered at all sizes; media rules can be added later if needed */
+@media (min-width:1200px) {
+  /* At very wide widths keep the content centered but allow spacing */
+  .table-buttons { max-width: 1200px; }
+}
+
+/* Uniform button sizing and slightly larger, polished styles */
+.add-row-btn,
+.table-buttons .btn,
+.action-buttons button,
+.save-all-btn,
+.btn-primary,
+.btn-danger,
+.btn-muted,
+.btn-ghost {
+  padding: 8px 14px !important;
+  font-size: 14px !important;
+  line-height: 1;
+  min-width: 120px;
+  border-radius: 8px !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: transform .08s ease, box-shadow .12s ease, background-color .12s ease;
+  box-shadow: 0 2px 6px rgba(11,94,215,0.06);
+  border: 1px solid rgba(11,94,215,0.12);
+}
+
+/* Slightly smaller inline action buttons (keep height consistent) */
+.action-buttons button { min-width: 100px; padding: 7px 10px; }
+
+/* Primary / accent / danger / muted styles using the new palette */
+.btn-primary {
+  background: linear-gradient(180deg, var(--primary-color), var(--primary-600));
+  color: white !important;
+  border-color: rgba(6,65,152,0.9) !important;
+}
+.btn-primary:hover { transform: translateY(-1px); box-shadow: 0 6px 18px rgba(11,94,215,0.18); }
+
+.btn-danger {
+  background: linear-gradient(180deg, #ef4444, #d43f3f);
+  color: white !important;
+  border-color: rgba(228,77,77,0.9) !important;
+}
+.btn-danger:hover { transform: translateY(-1px); box-shadow: 0 6px 18px rgba(228,77,77,0.14); }
+
+.btn-muted {
+  background: linear-gradient(180deg, #e6e9ef, #dfe4eb);
+  color: var(--muted-color) !important;
+  border-color: rgba(99,102,106,0.12) !important;
+}
+.btn-muted:hover { transform: translateY(-1px); box-shadow: 0 6px 18px rgba(130,138,153,0.06); }
+
+.btn-ghost {
+  background: white !important;
+  color: var(--text-color) !important;
+  border-color: rgba(15,23,36,0.06) !important;
+}
+.btn-ghost:hover { transform: translateY(-1px); box-shadow: 0 6px 18px rgba(15,23,36,0.04); }
+
+/* Slight typography bump for filter labels to match new palette */
+.filter-label { color: var(--primary-600); font-weight:700; margin-right:8px; font-size:16px }
+
+/* Ensure spacing between table and controls */
+.table-container { margin-bottom: 12px; }
+/* column-range filter inputs */
+.col-filter-input { padding: 6px 8px; border-radius: 6px; border: 1px solid #bfcfe8; margin: 0 6px; width: 110px; }
+
+/* Inner wrapper for each control row (centers children) */
+.tb-row-inner { display:flex; gap:10px; align-items:center; justify-content:center; width:100%; }
+
+/* small Save All button */
+.save-all-btn {
+  margin-left: 12px;
+  padding: 8px 14px;
+  border-radius: 6px;
+  border: 2px solid #2d8f2d;
+  background: white;
+  color: #2d8f2d;
+  cursor: pointer;
+}
+
+.status-working { background-color: #4CAF50; color: white; }
+.status-weekoff { background-color: #FFA500; color: white; }
+.status-holiday { background-color: #F44336; color: white; }
+.status-production_off { background-color: #FFEB3B; color: black; }
+.status-production_on { background-color: #2196F3; color: white; }
+
+/* Remark column styling (use class col-remark on the TD) */
+  /* Stronger override for remark column to win over general nth-child widths */
+  table.mseb-table thead th.col-remark,
+  table.mseb-table tbody td.col-remark {
+    width: 430px !important; /* increased by ~50% */
+    min-width: 280px !important;
+  }
+  .mseb-table td.col-remark input {
+    width: calc(100% - 16px) !important;
+    box-sizing: border-box;
+    padding: 6px 8px !important;
+  }
+
+/* Set width for columns 4 to 23.
+   Scope to the second header row and tbody rows so counting isn't affected
+   by the grouped (colspan) header above. This is more robust across browsers.
+   NOTE: we added a selection column at the start so indices shift by +1 */
+thead tr:nth-child(2) th:nth-child(n+5):nth-child(-n+24),
+tbody tr td:nth-child(n+5):nth-child(-n+24) {
+  width: 100px;
+  min-width: 100px;
+}
+
+/* Set input width inside those body columns */
+tbody tr td:nth-child(n+5):nth-child(-n+24) input {
+  width: 100px !important;
+}
+
+/* Override for remark input to fill the remark column (more specific, placed after the generic rule) */
+table.mseb-table tbody tr td.col-remark input {
+  width: calc(100% - 16px) !important;
+  box-sizing: border-box;
+  padding: 6px 8px !important;
+}
+
+/* Highlight row while editing: make entire row yellow (restore previous behavior) */
+.editing-row td {
+  background-color: #fff8b3 !important;
+}
+
+.selected-row td { background-color: #ffecec !important; }
+/* Hidden rows when filtering to selected rows only */
+.hidden-by-filter { display: none !important; }
+.hidden-by-date-filter { display: none !important; }
+.hidden-by-col-filter { display: none !important; }
+
+/* Read-only look */
+input[disabled], select[disabled] {
+  background: #fafbfd;
+  color: #333;
+}
+
+ /* Column coloring: morning cells (including remark) -> light yellow; recorded/PF/CO2 cells -> light grey */
+ .mseb-table td.col-morning { background-color: #faf8e2ff !important; }
+ .mseb-table td.col-recorded { background-color: #f2f2f2 !important; }
+ /* keep inputs' own background so input appearance remains unchanged */
+.mseb-table td.col-morning input { color: #000 !important; }
+/* Make recorded-column inputs transparent so the cell background is visible
+   (covers normal, disabled and readonly inputs). */
+.mseb-table td.col-recorded input,
+.mseb-table td.col-recorded input[disabled],
+.mseb-table td.col-recorded input[readonly] {
+  background-color: transparent;
+  color: #000;
+}
+.center-actions {
+  margin: 12px auto;
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+/* While a row is in edit mode, force the TD cell backgrounds to yellow
+   from KVAH morning through CO2 so the entire editing area appears active.
+   Inputs are made transparent so the TD background shows through. */
+.mseb-table tr.editing-row td { background-color: #fff8b3 !important; }
+.mseb-table tr.editing-row td.col-morning,
+.mseb-table tr.editing-row td.col-recorded { background-color: #fff8b3 !important; }
+.mseb-table tr.editing-row td.col-morning input,
+.mseb-table tr.editing-row td.col-recorded input,
+.mseb-table tr.editing-row td.col-morning input[readonly],
+.mseb-table tr.editing-row td.col-recorded input[readonly],
+.mseb-table tr.editing-row td.col-morning input[disabled],
+.mseb-table tr.editing-row td.col-recorded input[disabled] {
+  background: transparent;
+  color: #000;
+  box-shadow: none;
+}

@@ -1,0 +1,979 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Utility Report</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: "Segoe UI", sans-serif;
+            background: #eef3fb;
+            color: #1a1a1a;
+            padding: 20px;
+        }
+
+        .container {
+            background: #ffffff;
+            padding: 40px;
+            border-radius: 14px;
+            box-shadow: 0 4px 18px rgba(0,0,0,0.12);
+            border: 1px solid rgba(0,0,0,0.10);
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            font-size: 32px;
+            color: #185BAE;
+            font-weight: 700;
+            margin-bottom: 30px;
+            text-align: center;
+        }
+
+        .back-link {
+            display: inline-block;
+            margin-bottom: 20px;
+            padding: 10px 25px;
+            border-radius: 50px;
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 16px;
+            background: #185BAE;
+            color: white;
+            border: 2px solid #185BAE;
+            transition: 0.3s;
+        }
+
+        .back-link:hover {
+            background: white;
+            color: #185BAE;
+            transform: translateY(-2px);
+        }
+
+        .filters {
+            display: flex;
+            gap: 20px;
+            margin-bottom: 30px;
+            align-items: flex-end;
+            flex-wrap: wrap;
+            justify-content: center;
+            background: #f0f4f9;
+            padding: 25px;
+            border-radius: 8px;
+            border: 2px solid #185BAE;
+        }
+
+        .filter-row {
+            display: flex;
+            gap: 15px;
+            align-items: flex-end;
+            flex-wrap: wrap;
+        }
+
+        .quarter-filter-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .filter-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .filter-group label {
+            font-weight: 600;
+            color: #185BAE;
+            font-size: 14px;
+        }
+
+        .filter-group input[type="date"] {
+            padding: 10px 15px;
+            border: 2px solid #185BAE;
+            border-radius: 6px;
+            font-size: 14px;
+            font-family: "Segoe UI", sans-serif;
+            width: 180px;
+        }
+
+        .quarter-filter-group select {
+            padding: 10px 15px;
+            border: 2px solid #185BAE;
+            border-radius: 6px;
+            font-size: 14px;
+            font-family: "Segoe UI", sans-serif;
+            width: 160px;
+            background: white;
+        }
+
+        .filter-group input[type="date"]::placeholder {
+            color: #999;
+        }
+
+        .filter-btn {
+            padding: 10px 30px;
+            background: #185BAE;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        .filter-btn:hover {
+            background: #0d3a6b;
+            transform: translateY(-2px);
+        }
+
+        .settings-section {
+            display: flex;
+            gap: 30px;
+            flex-wrap: wrap;
+            margin-bottom: 30px;
+            justify-content: center;
+        }
+
+        .message-area {
+            margin-bottom: 20px;
+            padding: 10px;
+            border-radius: 6px;
+            text-align: center;
+            font-weight: 600;
+            display: none;
+        }
+
+        .message-success {
+            background-color: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .message-error {
+            background-color: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .settings-panel {
+            background: #ffffff;
+            border: 1px solid #c8d7ee;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+            min-width: 320px;
+        }
+
+        .settings-panel h2 {
+            font-size: 18px;
+            margin-bottom: 16px;
+            color: #185BAE;
+        }
+
+        .settings-row {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            flex-wrap: wrap;
+            margin-bottom: 14px;
+        }
+
+        .quarter-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+
+        .quarter-label {
+            min-width: 35px;
+            font-weight: 600;
+            color: #185BAE;
+        }
+
+        .date-group {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .date-label {
+            font-size: 12px;
+            color: #666;
+            margin-right: 4px;
+        }
+
+        .settings-row label {
+            min-width: 120px;
+            font-weight: 600;
+            color: #185BAE;
+        }
+
+        .unit-cost-row {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .unit-cost-input-group {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            background: #f0f4f9;
+            padding: 16px 20px;
+            border-radius: 10px;
+            border: 2px solid #185BAE;
+        }
+
+        .unit-cost-symbol {
+            font-size: 18px;
+            font-weight: bold;
+            color: #185BAE;
+        }
+
+        .unit-cost-input {
+            border: 2px solid #185BAE;
+            border-radius: 8px;
+            padding: 12px 16px;
+            font-size: 16px;
+            font-weight: 600;
+            text-align: center;
+            width: 120px;
+            background: white;
+        }
+
+        .unit-cost-label {
+            font-size: 14px;
+            color: #666;
+            text-align: center;
+        }
+
+        .settings-footer {
+            text-align: right;
+        }
+
+        .settings-footer .filter-btn {
+            margin-top: 8px;
+        }
+
+        .table-wrapper {
+            overflow-x: auto;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            display: flex;
+            justify-content: center;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+        }
+
+        th {
+            background: #185BAE;
+            color: white;
+            padding: 15px;
+            text-align: center;
+            font-weight: 600;
+            border: 1px solid #0d3a6b;
+            font-size: 13px;
+        }
+
+        td {
+            padding: 12px 15px;
+            text-align: center;
+            border: 1px solid #ddd;
+            font-size: 14px;
+        }
+
+        tr:nth-child(even) {
+            background: #f9fafb;
+        }
+
+        tr:hover {
+            background: #f0f4f9;
+        }
+
+        .zero-value {
+            background-color: #90EE90 !important;
+            color: #006400 !important;
+            font-weight: 600;
+        }
+
+        .totals-row {
+            background: #f1f7ff;
+            font-weight: 700;
+        }
+
+        .totals-row td {
+            border-top: 2px solid #185BAE;
+        }
+
+        .unit-header {
+            background: #2575c7;
+            font-weight: 700;
+        }
+
+        .dg-header {
+            background: #3d85db;
+            font-weight: 600;
+        }
+
+        .metric-header {
+            background: #5a9dd8;
+            font-size: 12px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container">
+        <a class="back-link" href="{% url 'home' %}">← Back to Home</a>
+        
+        <h1>DG Duty Report</h1>
+
+        <!-- Date Filter Section -->
+        <div class="filters">
+            <div class="filter-row">
+                <div class="quarter-filter-group">
+                    <label for="quarter-select">Select Quarter:</label>
+                    <select id="quarter-select" name="quarter-select">
+                        <option value="">Select Quarter</option>
+                        <option value="q1">Q1</option>
+                        <option value="q2">Q2</option>
+                        <option value="q3">Q3</option>
+                        <option value="q4">Q4</option>
+                    </select>
+                </div>
+                <div class="quarter-filter-group">
+                    <label for="financial-year">Financial Year:</label>
+                    <select id="financial-year" name="financial-year">
+                        <option value="">Select Year</option>
+                    </select>
+                </div>
+            </div>
+            <div class="filter-row">
+                <div class="filter-group">
+                    <label for="start-date">Start Date:</label>
+                    <input type="date" id="start-date" name="start-date" placeholder="dd-mm-yyyy">
+                </div>
+                <div class="filter-group">
+                    <label for="end-date">End Date:</label>
+                    <input type="date" id="end-date" name="end-date" placeholder="dd-mm-yyyy">
+                </div>
+                <button class="filter-btn" onclick="applyFilter()">Apply Filter</button>
+                <button class="filter-btn" onclick="exportReport('excel')">Export Excel</button>
+                <button class="filter-btn" onclick="exportReport('pdf')">Export PDF</button>
+            </div>
+        </div>
+
+        <!-- Report Table -->
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th rowspan="3">SR. NO</th>
+                        <th rowspan="3">Date</th>
+                        <th colspan="6" class="unit-header">UNIT-03</th>
+                        <th colspan="6" class="unit-header">UNIT-04</th>
+                    </tr>
+                    <tr>
+                        <th colspan="3" class="dg-header">DG-01;<br>SR.NO -DV0 8107/1920124.<br>Controller Serial Number: 7161872</th>
+                        <th colspan="3" class="dg-header">DG-02;<br>SR.NO- DV 8107/1920140.<br>Controller Serial Number: 7193504</th>
+                        <th colspan="3" class="dg-header">DG-01;<br>SR.NO -DV0 8107/2220127.<br>Controller Serial Number: 8595459</th>
+                        <th colspan="3" class="dg-header">DG-02;<br>SR.NO- DV0 8107/2220121.<br>Controller Serial Number: 8595458</th>
+                    </tr>
+                    <tr>
+                        <th class="metric-header">KWH</th>
+                        <th class="metric-header">Diff</th>
+                        <th class="metric-header">DG Run hrs</th>
+                        <th class="metric-header">KWH</th>
+                        <th class="metric-header">Diff</th>
+                        <th class="metric-header">DG Run hrs</th>
+                        <th class="metric-header">KWH</th>
+                        <th class="metric-header">Diff</th>
+                        <th class="metric-header">DG Run hrs</th>
+                        <th class="metric-header">KWH</th>
+                        <th class="metric-header">Diff</th>
+                        <th class="metric-header">DG Run hrs</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <!-- Data will be populated here when filter is applied -->
+                    <tr>
+                        <td colspan="14" style="text-align: center; padding: 20px; color: #999;">Select date range and click "Apply Filter" to view data</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="settings-section">
+            <div class="settings-panel">
+                <h2>Unit Cost</h2>
+                <div class="unit-cost-row">
+                    <div class="unit-cost-input-group">
+                        <span class="unit-cost-symbol">₹</span>
+                        <input type="number" id="unit-cost" name="unit-cost" step="0.01" min="0" placeholder="0.00" class="unit-cost-input">
+                        <span class="unit-cost-symbol">/Unit</span>
+                    </div>
+                    <div class="unit-cost-label">Enter the cost per electricity unit</div>
+                </div>
+                <div class="settings-footer">
+                    <button class="filter-btn" onclick="saveUnitCost()">Save Unit Cost</button>
+                </div>
+            </div>
+
+            <div class="settings-panel">
+                <h2>Quarter Dates</h2>
+                <div class="quarter-row">
+                    <span class="quarter-label">Q1</span>
+                    <div class="date-group">
+                        <span class="date-label">Start:</span>
+                        <select id="q1-start-day" name="q1_start_day"></select>
+                        <select id="q1-start-month" name="q1_start_month"></select>
+                    </div>
+                    <div class="date-group">
+                        <span class="date-label">End:</span>
+                        <select id="q1-end-day" name="q1_end_day"></select>
+                        <select id="q1-end-month" name="q1_end_month"></select>
+                    </div>
+                </div>
+                <div class="quarter-row">
+                    <span class="quarter-label">Q2</span>
+                    <div class="date-group">
+                        <span class="date-label">Start:</span>
+                        <select id="q2-start-day" name="q2_start_day"></select>
+                        <select id="q2-start-month" name="q2_start_month"></select>
+                    </div>
+                    <div class="date-group">
+                        <span class="date-label">End:</span>
+                        <select id="q2-end-day" name="q2_end_day"></select>
+                        <select id="q2-end-month" name="q2_end_month"></select>
+                    </div>
+                </div>
+                <div class="quarter-row">
+                    <span class="quarter-label">Q3</span>
+                    <div class="date-group">
+                        <span class="date-label">Start:</span>
+                        <select id="q3-start-day" name="q3_start_day"></select>
+                        <select id="q3-start-month" name="q3_start_month"></select>
+                    </div>
+                    <div class="date-group">
+                        <span class="date-label">End:</span>
+                        <select id="q3-end-day" name="q3_end_day"></select>
+                        <select id="q3-end-month" name="q3_end_month"></select>
+                    </div>
+                </div>
+                <div class="quarter-row">
+                    <span class="quarter-label">Q4</span>
+                    <div class="date-group">
+                        <span class="date-label">Start:</span>
+                        <select id="q4-start-day" name="q4_start_day"></select>
+                        <select id="q4-start-month" name="q4_start_month"></select>
+                    </div>
+                    <div class="date-group">
+                        <span class="date-label">End:</span>
+                        <select id="q4-end-day" name="q4_end_day"></select>
+                        <select id="q4-end-month" name="q4_end_month"></select>
+                    </div>
+                </div>
+                <div class="settings-footer">
+                    <button class="filter-btn" onclick="saveQuarterDates()">Save Quarter Dates</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="message-area" class="message-area"></div>
+    </div>
+
+    <script>
+        let quarterSettings = {};
+
+        function showMessage(message, type = 'success') {
+            const messageArea = document.getElementById('message-area');
+            messageArea.textContent = message;
+            messageArea.className = `message-area message-${type}`;
+            messageArea.style.display = 'block';
+            setTimeout(() => {
+                messageArea.style.display = 'none';
+            }, 5000); // Hide after 5 seconds
+        }
+
+        function populateFinancialYear() {
+            const yearSelect = document.getElementById('financial-year');
+            
+            fetch('{% url "report_get_years" %}')
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success && data.years) {
+                        yearSelect.innerHTML = '<option value="">Select Year</option>';
+                        data.years.forEach(year => {
+                            yearSelect.innerHTML += `<option value="${year.value}">${year.label}</option>`;
+                        });
+                    }
+                })
+                .catch(error => {
+                    console.error('Error loading financial years:', error);
+                });
+        }
+
+        function onQuarterChange() {
+            const quarter = document.getElementById('quarter-select').value;
+            const year = document.getElementById('financial-year').value;
+            
+            if (quarter && year && quarterSettings[quarter]) {
+                const q = quarterSettings[quarter];
+                if (q.start_day && q.start_month && q.end_day && q.end_month) {
+                    let startDate = `${year}-${String(q.start_month).padStart(2, '0')}-${String(q.start_day).padStart(2, '0')}`;
+                    let endYear = year;
+                    
+                    // If end date month-day is less than start date month-day, increase end year by 1
+                    const startMonthDay = parseInt(String(q.start_month).padStart(2, '0') + String(q.start_day).padStart(2, '0'));
+                    const endMonthDay = parseInt(String(q.end_month).padStart(2, '0') + String(q.end_day).padStart(2, '0'));
+                    
+                    if (endMonthDay < startMonthDay) {
+                        endYear = parseInt(year) + 1;
+                    }
+                    
+                    const endDate = `${endYear}-${String(q.end_month).padStart(2, '0')}-${String(q.end_day).padStart(2, '0')}`;
+                    
+                    document.getElementById('start-date').value = startDate;
+                    document.getElementById('end-date').value = endDate;
+                }
+            }
+        }
+
+        function applyFilter() {
+            const startDate = document.getElementById('start-date').value;
+            const endDate = document.getElementById('end-date').value;
+            
+            if (!startDate || !endDate) {
+                showMessage('Please select both start date and end date', 'error');
+                return;
+            }
+            
+            // Convert date format from YYYY-MM-DD
+            console.log('Filtering data from', startDate, 'to', endDate);
+            
+            // Fetch data from backend API
+            const formData = new FormData();
+            formData.append('start_date', startDate);
+            formData.append('end_date', endDate);
+            formData.append('csrfmiddlewaretoken', getCookie('csrftoken'));
+            
+            fetch('{% url "report_get_data" %}', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    populateTable(data.data, data.unit_cost);
+                } else {
+                    showMessage('Error: ' + (data.error || 'Unknown error'), 'error');
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                showMessage('Failed to fetch data', 'error');
+            });
+        }
+
+        function exportReport(format) {
+            const startDate = document.getElementById('start-date').value;
+            const endDate = document.getElementById('end-date').value;
+
+            if (!startDate || !endDate) {
+                showMessage('Please select both start date and end date before exporting', 'error');
+                return;
+            }
+
+            const url = '{% url "report_export" %}?start_date=' + encodeURIComponent(startDate)
+                + '&end_date=' + encodeURIComponent(endDate)
+                + '&format=' + encodeURIComponent(format);
+
+            window.open(url, '_blank');
+        }
+        
+        function populateTable(tableData, unitCost = 0) {
+            const tbody = document.querySelector('table tbody');
+            tbody.innerHTML = ''; // Clear existing rows
+            
+            if (tableData.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="14" style="text-align: center; padding: 20px;">No data found for the selected date range</td></tr>';
+                return;
+            }
+            
+            tableData.forEach(row => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td class="sr-no">${row.sr_no}</td>
+                    <td>${row.date}</td>
+                    <td>${row.u3_dg1_kwh}</td>
+                    <td class="${isZeroValue(row.u3_dg1_diff) ? 'zero-value' : ''}">${row.u3_dg1_diff}</td>
+                    <td class="${isZeroValue(row.u3_dg1_runhours) ? 'zero-value' : ''}">${row.u3_dg1_runhours}</td>
+                    <td>${row.u3_dg2_kwh}</td>
+                    <td class="${isZeroValue(row.u3_dg2_diff) ? 'zero-value' : ''}">${row.u3_dg2_diff}</td>
+                    <td class="${isZeroValue(row.u3_dg2_runhours) ? 'zero-value' : ''}">${row.u3_dg2_runhours}</td>
+                    <td>${row.u4_dg1_kwh}</td>
+                    <td class="${isZeroValue(row.u4_dg1_diff) ? 'zero-value' : ''}">${row.u4_dg1_diff}</td>
+                    <td class="${isZeroValue(row.u4_dg1_runhours) ? 'zero-value' : ''}">${row.u4_dg1_runhours}</td>
+                    <td>${row.u4_dg2_kwh}</td>
+                    <td class="${isZeroValue(row.u4_dg2_diff) ? 'zero-value' : ''}">${row.u4_dg2_diff}</td>
+                    <td class="${isZeroValue(row.u4_dg2_runhours) ? 'zero-value' : ''}">${row.u4_dg2_runhours}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            const totals = calculateTotals(tableData);
+            const totalRow = document.createElement('tr');
+            totalRow.className = 'totals-row';
+            totalRow.innerHTML = `
+                <td colspan="2"> Only Total</td>
+                <td>${totals.u3_dg1_kwh}</td>
+                <td>${totals.u3_dg1_diff}</td>
+                <td>${totals.u3_dg1_runhours}</td>
+                <td>${totals.u3_dg2_kwh}</td>
+                <td>${totals.u3_dg2_diff}</td>
+                <td>${totals.u3_dg2_runhours}</td>
+                <td>${totals.u4_dg1_kwh}</td>
+                <td>${totals.u4_dg1_diff}</td>
+                <td>${totals.u4_dg1_runhours}</td>
+                <td>${totals.u4_dg2_kwh}</td>
+                <td>${totals.u4_dg2_diff}</td>
+                <td>${totals.u4_dg2_runhours}</td>
+            `;
+            tbody.appendChild(totalRow);
+
+            const totalUnitsRow = document.createElement('tr');
+            totalUnitsRow.className = 'totals-row';
+            totalUnitsRow.innerHTML = `
+                <td colspan="2">Total units</td>
+                <td colspan="6">${totals.u3_total_kwh}</td>
+                <td colspan="6">${totals.u4_total_kwh}</td>
+            `;
+            tbody.appendChild(totalUnitsRow);
+
+            // Add cost row
+            const costRow = document.createElement('tr');
+            costRow.className = 'totals-row';
+            const label = `@${unitCost}Rs./Unit`;
+            const u3Cost = totals.u3_total_kwh !== '-' ? (parseFloat(totals.u3_total_kwh) * unitCost).toFixed(2) : 0;
+            const u4Cost = totals.u4_total_kwh !== '-' ? (parseFloat(totals.u4_total_kwh) * unitCost).toFixed(2) : 0;
+            costRow.innerHTML = `
+                <td colspan="2">${label}</td>
+                <td colspan="6">${u3Cost}</td>
+                <td colspan="6">${u4Cost}</td>
+            `;
+            tbody.appendChild(costRow);
+
+            // Add total to be paid row
+            const totalPaidRow = document.createElement('tr');
+            totalPaidRow.className = 'totals-row';
+            const totalPaid = (parseFloat(u3Cost) + parseFloat(u4Cost)).toFixed(2);
+            totalPaidRow.innerHTML = `
+                <td colspan="14" style="text-align: center; font-weight: bold;">Total to be paid: ${totalPaid}</td>
+            `;
+            tbody.appendChild(totalPaidRow);
+        }
+        
+        function calculateTotals(tableData) {
+            const parseNumber = value => {
+                if (value === '-' || value === null || value === undefined) return null;
+                const num = parseFloat(value);
+                return Number.isNaN(num) ? null : num;
+            };
+
+            const parseTime = value => {
+                if (!value || value === '-' || value === '00:00') return 0;
+                const parts = value.split(':');
+                if (parts.length !== 2) return 0;
+                const hours = parseInt(parts[0], 10);
+                const minutes = parseInt(parts[1], 10);
+                if (Number.isNaN(hours) || Number.isNaN(minutes)) return 0;
+                return hours * 60 + minutes;
+            };
+
+            const formatTime = minutes => {
+                const hours = Math.floor(minutes / 60);
+                const mins = minutes % 60;
+                return `${hours.toString().padStart(2, '0')}:${mins.toString().padStart(2, '0')}`;
+            };
+
+            const firstLastDiff = values => {
+                const numericValues = values
+                    .map(parseNumber)
+                    .filter(v => v !== null);
+                if (numericValues.length < 2) return '-';
+                return (numericValues[numericValues.length - 1] - numericValues[0]).toFixed(2);
+            };
+
+            const sumNumbers = values => {
+                const sum = values
+                    .map(parseNumber)
+                    .filter(v => v !== null)
+                    .reduce((total, value) => total + value, 0);
+                return sum.toFixed(2);
+            };
+
+            const sumTimes = values => {
+                const totalMinutes = values
+                    .map(parseTime)
+                    .reduce((total, minutes) => total + minutes, 0);
+                return formatTime(totalMinutes);
+            };
+
+            const formatTotalKwh = values => {
+                const numericValues = values
+                    .map(parseNumber)
+                    .filter(v => v !== null);
+                if (numericValues.length === 0) return '-';
+                return numericValues.reduce((total, value) => total + value, 0).toFixed(2);
+            };
+
+            const u3_total_kwh = formatTotalKwh([
+                firstLastDiff(tableData.map(row => row.u3_dg1_kwh)),
+                firstLastDiff(tableData.map(row => row.u3_dg2_kwh))
+            ]);
+
+            const u4_total_kwh = formatTotalKwh([
+                firstLastDiff(tableData.map(row => row.u4_dg1_kwh)),
+                firstLastDiff(tableData.map(row => row.u4_dg2_kwh))
+            ]);
+
+            return {
+                u3_dg1_kwh: firstLastDiff(tableData.map(row => row.u3_dg1_kwh)),
+                u3_dg1_diff: sumNumbers(tableData.map(row => row.u3_dg1_diff)),
+                u3_dg1_runhours: sumTimes(tableData.map(row => row.u3_dg1_runhours)),
+                u3_dg2_kwh: firstLastDiff(tableData.map(row => row.u3_dg2_kwh)),
+                u3_dg2_diff: sumNumbers(tableData.map(row => row.u3_dg2_diff)),
+                u3_dg2_runhours: sumTimes(tableData.map(row => row.u3_dg2_runhours)),
+                u4_dg1_kwh: firstLastDiff(tableData.map(row => row.u4_dg1_kwh)),
+                u4_dg1_diff: sumNumbers(tableData.map(row => row.u4_dg1_diff)),
+                u4_dg1_runhours: sumTimes(tableData.map(row => row.u4_dg1_runhours)),
+                u4_dg2_kwh: firstLastDiff(tableData.map(row => row.u4_dg2_kwh)),
+                u4_dg2_diff: sumNumbers(tableData.map(row => row.u4_dg2_diff)),
+                u4_dg2_runhours: sumTimes(tableData.map(row => row.u4_dg2_runhours)),
+                u3_total_kwh,
+                u4_total_kwh,
+            };
+        }
+        
+        function saveUnitCost() {
+            const unitCost = document.getElementById('unit-cost').value;
+            if (unitCost === '') {
+                showMessage('Please enter a unit cost before saving.', 'error');
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append('unit_cost', unitCost);
+            formData.append('csrfmiddlewaretoken', getCookie('csrftoken'));
+
+            fetch('{% url "report_save_unit_cost" %}', {
+                method: 'POST',
+                body: formData,
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    showMessage('Unit cost saved successfully.');
+                } else {
+                    showMessage('Error: ' + (data.error || 'Unable to save unit cost'), 'error');
+                }
+            })
+            .catch(error => {
+                console.error('Error saving unit cost:', error);
+                showMessage('Unable to save unit cost.', 'error');
+            });
+        }
+
+        function saveQuarterDates() {
+            const quarters = [
+                { prefix: 'q1', name: 'Q1' },
+                { prefix: 'q2', name: 'Q2' },
+                { prefix: 'q3', name: 'Q3' },
+                { prefix: 'q4', name: 'Q4' }
+            ];
+
+            const formData = new FormData();
+            let hasErrors = false;
+
+            quarters.forEach(quarter => {
+                const startDay = document.getElementById(`${quarter.prefix}-start-day`).value;
+                const startMonth = document.getElementById(`${quarter.prefix}-start-month`).value;
+                const endDay = document.getElementById(`${quarter.prefix}-end-day`).value;
+                const endMonth = document.getElementById(`${quarter.prefix}-end-month`).value;
+
+                if (!startDay || !startMonth || !endDay || !endMonth) {
+                    showMessage(`Please fill all fields for ${quarter.name}.`, 'error');
+                    hasErrors = true;
+                    return;
+                }
+
+                formData.append(`${quarter.prefix}_start_day`, startDay);
+                formData.append(`${quarter.prefix}_start_month`, startMonth);
+                formData.append(`${quarter.prefix}_end_day`, endDay);
+                formData.append(`${quarter.prefix}_end_month`, endMonth);
+            });
+
+            if (hasErrors) return;
+
+            formData.append('csrfmiddlewaretoken', getCookie('csrftoken'));
+
+            fetch('{% url "report_save_quarter_dates" %}', {
+                method: 'POST',
+                body: formData,
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    showMessage('Quarter dates saved successfully.');
+                } else {
+                    showMessage('Error: ' + (data.error || 'Unable to save quarter dates'), 'error');
+                }
+            })
+            .catch(error => {
+                console.error('Error saving quarter dates:', error);
+                showMessage('Unable to save quarter dates.', 'error');
+            });
+        }
+
+        function loadReportSettings() {
+            populateDayMonthSelectors();
+            populateFinancialYear();
+
+            fetch('{% url "report_get_settings" %}')
+                .then(response => response.json())
+                .then(data => {
+                    if (!data.success) {
+                        return;
+                    }
+                    const settings = data.settings || {};
+                    quarterSettings = {
+                        q1: {
+                            start_day: settings.q1_start_day,
+                            start_month: settings.q1_start_month,
+                            end_day: settings.q1_end_day,
+                            end_month: settings.q1_end_month
+                        },
+                        q2: {
+                            start_day: settings.q2_start_day,
+                            start_month: settings.q2_start_month,
+                            end_day: settings.q2_end_day,
+                            end_month: settings.q2_end_month
+                        },
+                        q3: {
+                            start_day: settings.q3_start_day,
+                            start_month: settings.q3_start_month,
+                            end_day: settings.q3_end_day,
+                            end_month: settings.q3_end_month
+                        },
+                        q4: {
+                            start_day: settings.q4_start_day,
+                            start_month: settings.q4_start_month,
+                            end_day: settings.q4_end_day,
+                            end_month: settings.q4_end_month
+                        }
+                    };
+                    document.getElementById('unit-cost').value = settings.unit_cost || '';
+                    document.getElementById('q1-start-day').value = settings.q1_start_day || '';
+                    document.getElementById('q1-start-month').value = settings.q1_start_month || '';
+                    document.getElementById('q1-end-day').value = settings.q1_end_day || '';
+                    document.getElementById('q1-end-month').value = settings.q1_end_month || '';
+                    document.getElementById('q2-start-day').value = settings.q2_start_day || '';
+                    document.getElementById('q2-start-month').value = settings.q2_start_month || '';
+                    document.getElementById('q2-end-day').value = settings.q2_end_day || '';
+                    document.getElementById('q2-end-month').value = settings.q2_end_month || '';
+                    document.getElementById('q3-start-day').value = settings.q3_start_day || '';
+                    document.getElementById('q3-start-month').value = settings.q3_start_month || '';
+                    document.getElementById('q3-end-day').value = settings.q3_end_day || '';
+                    document.getElementById('q3-end-month').value = settings.q3_end_month || '';
+                    document.getElementById('q4-start-day').value = settings.q4_start_day || '';
+                    document.getElementById('q4-start-month').value = settings.q4_start_month || '';
+                    document.getElementById('q4-end-day').value = settings.q4_end_day || '';
+                    document.getElementById('q4-end-month').value = settings.q4_end_month || '';
+                })
+                .catch(error => {
+                    console.error('Error loading report settings:', error);
+                });
+        }
+
+        function populateDayMonthSelectors() {
+            const daySelectors = [
+                'q1-start-day', 'q1-end-day',
+                'q2-start-day', 'q2-end-day',
+                'q3-start-day', 'q3-end-day',
+                'q4-start-day', 'q4-end-day'
+            ];
+            const monthSelectors = [
+                'q1-start-month', 'q1-end-month',
+                'q2-start-month', 'q2-end-month',
+                'q3-start-month', 'q3-end-month',
+                'q4-start-month', 'q4-end-month'
+            ];
+
+            const days = Array.from({ length: 31 }, (_, i) => i + 1);
+            const months = [
+                { value: 1, label: 'Jan' },
+                { value: 2, label: 'Feb' },
+                { value: 3, label: 'Mar' },
+                { value: 4, label: 'Apr' },
+                { value: 5, label: 'May' },
+                { value: 6, label: 'Jun' },
+                { value: 7, label: 'Jul' },
+                { value: 8, label: 'Aug' },
+                { value: 9, label: 'Sep' },
+                { value: 10, label: 'Oct' },
+                { value: 11, label: 'Nov' },
+                { value: 12, label: 'Dec' },
+            ];
+
+            daySelectors.forEach(id => {
+                const select = document.getElementById(id);
+                select.innerHTML = '<option value="">Day</option>' + days.map(day => `<option value="${day}">${day}</option>`).join('');
+            });
+            monthSelectors.forEach(id => {
+                const select = document.getElementById(id);
+                select.innerHTML = '<option value="">Month</option>' + months.map(month => `<option value="${month.value}">${month.label}</option>`).join('');
+            });
+        }
+
+        function isZeroValue(value) {
+            return value === '0.00' || value === '00:00' || value === '0';
+        }
+        
+        function getCookie(name) {
+            let cookieValue = null;
+            if (document.cookie && document.cookie !== '') {
+                const cookies = document.cookie.split(';');
+                for (let i = 0; i < cookies.length; i++) {
+                    const cookie = cookies[i].trim();
+                    if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                        break;
+                    }
+                }
+            }
+            return cookieValue;
+        }
+
+        document.addEventListener('DOMContentLoaded', loadReportSettings);
+
+        // Add event listeners for quarter and year selection
+        document.getElementById('quarter-select').addEventListener('change', onQuarterChange);
+        document.getElementById('financial-year').addEventListener('change', onQuarterChange);
+    </script>
+
+</body>
+</html>

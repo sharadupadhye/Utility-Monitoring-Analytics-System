@@ -1,0 +1,745 @@
+{% extends "unit-3/base3.html" %}
+{% load static %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'unit3_forms/css/base_template.css' %}">
+{% endblock %}
+
+{% block content %}
+<style>
+.add-row-btn { margin-top: 12px; padding: 8px 15px; border-radius: 6px; border: 2px solid #0b5ed7; color: #0b5ed7; background: white; transition: 0.3s; }
+.add-row-btn:hover { background: #0b5ed7; color: white; }
+
+.btn-primary { background: linear-gradient(180deg, #0b5ed7, #084db0); color: white !important; border-color: rgba(6,65,152,0.9) !important; }
+.btn-primary:hover { transform: translateY(-1px); box-shadow: 0 6px 18px rgba(11,94,215,0.18); }
+
+.btn-danger { background: linear-gradient(180deg, #ef4444, #d43f3f); color: white !important; border-color: rgba(228,77,77,0.9) !important; }
+.btn-danger:hover { transform: translateY(-1px); box-shadow: 0 6px 18px rgba(228,77,77,0.14); }
+
+.btn-muted { background: linear-gradient(180deg, #e6e9ef, #dfe4eb); color: #6b7280 !important; border-color: rgba(99,102,106,0.12) !important; }
+.btn-muted:hover { transform: translateY(-1px); box-shadow: 0 6px 18px rgba(130,138,153,0.06); }
+
+.btn-ghost { background: white !important; color: #0f1724 !important; border-color: rgba(15,23,36,0.06) !important; }
+.btn-ghost:hover { transform: translateY(-1px); box-shadow: 0 6px 18px rgba(15,23,36,0.04); }
+
+.add-row-btn,
+.btn-primary,
+.btn-danger,
+.btn-muted,
+.btn-ghost {
+  padding: 8px 14px !important;
+  font-size: 14px !important;
+  line-height: 1;
+  min-width: 120px;
+  border-radius: 8px !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: transform .08s ease, box-shadow .12s ease, background-color .12s ease;
+  box-shadow: 0 2px 6px rgba(11,94,215,0.06);
+  border: 1px solid rgba(11,94,215,0.12);
+}
+</style>
+<div class="page-wrap">
+  <div class="header">MSEB Bill Unit 3</div>
+  <div class="table-container">
+    <table id="mseb-bill-table" class="mseb-table">
+      <thead>
+        <tr>
+          <th><input type="checkbox" id="selectAllHeader-mseb"/></th>
+          <th style="position:relative" data-col="date">
+            Date
+            <button type="button" id="dateColFilterBtn-mseb" class="col-filter-icon" aria-label="Filter Date">▾</button>
+          </th>
+          <th style="position:relative" data-col="financial_year">
+            Financial Year
+            <button type="button" id="fyColFilterBtn-mseb" class="col-filter-icon" aria-label="Filter Financial Year">▾</button>
+          </th>
+          <th style="position:relative" data-col="factory_status">
+            Factory Status
+            <button type="button" id="statusColFilterBtn-mseb" class="col-filter-icon" aria-label="Filter Factory Status">▾</button>
+          </th>
+          <th style="position:relative" data-col="per_unit_cost">Per unit cost <button type="button" id="numColFilterBtn-mseb-per_unit_cost" class="col-filter-icon" data-col-btn="per_unit_cost">▾</button></th>
+          <th style="position:relative" data-col="recorded_kwh">Recorded KWH <button type="button" id="numColFilterBtn-mseb-recorded_kwh" class="col-filter-icon" data-col-btn="recorded_kwh">▾</button></th>
+          <th style="position:relative" data-col="recorded_kvah">Recorded KVAH <button type="button" id="numColFilterBtn-mseb-recorded_kvah" class="col-filter-icon" data-col-btn="recorded_kvah">▾</button></th>
+          <th style="position:relative" data-col="pf">PF <button type="button" id="numColFilterBtn-mseb-pf" class="col-filter-icon" data-col-btn="pf">▾</button></th>
+          <th style="position:relative" data-col="contract_demand_kva">Contract Demand<br> (kva) <button type="button" id="numColFilterBtn-mseb-contract_demand_kva" class="col-filter-icon" data-col-btn="contract_demand_kva">▾</button></th>
+          <th style="position:relative" data-col="billed_demand_kva">Billed Demand<br> (75% of CD) (kva) <button type="button" id="numColFilterBtn-mseb-billed_demand_kva" class="col-filter-icon" data-col-btn="billed_demand_kva">▾</button></th>
+          <th style="position:relative" data-col="max_demand_kw">Max Demand<br> (kw) <button type="button" id="numColFilterBtn-mseb-max_demand_kw" class="col-filter-icon" data-col-btn="max_demand_kw">▾</button></th>
+          <th style="position:relative" data-col="max_demand_kva">Max Demand<br> (kva) <button type="button" id="numColFilterBtn-mseb-max_demand_kva" class="col-filter-icon" data-col-btn="max_demand_kva">▾</button></th>
+          <th style="position:relative" data-col="total_bill">Total Bill <br>(with timely payment) <button type="button" id="numColFilterBtn-mseb-total_bill" class="col-filter-icon" data-col-btn="total_bill">▾</button></th>
+          <th style="position:relative" data-col="per_unit_mseb_cost_direct">Per unit MSEB<br> electricity cost (direct) <button type="button" id="numColFilterBtn-mseb-per_unit_mseb_cost_direct" class="col-filter-icon" data-col-btn="per_unit_mseb_cost_direct">▾</button></th>
+          <th style="position:relative" data-col="per_unit_mseb_cost_cumulative">Per unit MSEB <br>electricity cost (cumulative) <button type="button" id="numColFilterBtn-mseb-per_unit_mseb_cost_cumulative" class="col-filter-icon" data-col-btn="per_unit_mseb_cost_cumulative">▾</button></th>
+          <th style="position:relative" data-col="demand_charges_per_kva">Demand Charges<br> per KVA (Rs/-) <button type="button" id="numColFilterBtn-mseb-demand_charges_per_kva" class="col-filter-icon" data-col-btn="demand_charges_per_kva">▾</button></th>
+          <th style="position:relative" data-col="levied_demand_charges">Levied Demand<br> Charges (Rs/-) <button type="button" id="numColFilterBtn-mseb-levied_demand_charges" class="col-filter-icon" data-col-btn="levied_demand_charges">▾</button></th>
+          <th style="position:relative" data-col="extra_demand_charges_paid">Extra Demand Charges<br> Paid due to higher CD <button type="button" id="numColFilterBtn-mseb-extra_demand_charges_paid" class="col-filter-icon" data-col-btn="extra_demand_charges_paid">▾</button></th>
+          <th style="position:relative">Remark <button type="button" id="remarkColFilterBtn-mseb" class="col-filter-icon" aria-label="Filter Remark">▾</button></th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody id="mseb-bill-body">
+      {% for row in entries %}
+        <tr class="data-row" data-id="{{ row.id }}">
+          <td><input type="checkbox" class="select-row-checkbox"/></td>
+          <td class="date-cell"><span class="date-display">{{ row.date }}</span><input type="date" class="date-input" value="{{ row.date|date:'Y-m-d' }}" style="display:none;"/></td>
+          <td class="fy-cell"><select class="fy-select"><option value="{{ row.financial_year }}">{{ row.financial_year }}</option></select><input type="text" class="fy-custom" style="display:none;" value="{{ row.financial_year }}"/></td>
+          <td>
+            <select class="status-select">
+              <option value="working" {% if row.factory_status == "working" %}selected{% endif %}>Working</option>
+              <option value="weekoff" {% if row.factory_status == "weekoff" %}selected{% endif %}>Week Off</option>
+              <option value="holiday" {% if row.factory_status == "holiday" %}selected{% endif %}>Holiday</option>
+              <option value="production_off" {% if row.factory_status == "production_off" %}selected{% endif %}>Production On:Staff Off</option>
+              <option value="production_on" {% if row.factory_status == "production_on" %}selected{% endif %}>Production Off:Staff On</option>
+            </select>
+          </td>
+
+          <td><input class="per_unit_cost" value="{{ row.per_unit_cost|floatformat:2 }}" disabled/></td>
+          <td><input class="recorded_kwh" value="{{ row.recorded_kwh }}" disabled/></td>
+          <td><input class="recorded_kvah" value="{{ row.recorded_kvah }}" disabled/></td>
+          <td><input class="pf" value="{{ row.pf|floatformat:2 }}" disabled/></td>
+          <td><input class="contract_demand_kva" value="{{ row.contract_demand_kva|floatformat:2 }}" disabled/></td>
+          <td><input class="billed_demand_kva" value="{{ row.billed_demand_kva|floatformat:2 }}" readonly/></td>
+          <td><input class="max_demand_kw" value="{{ row.max_demand_kw|floatformat:2 }}" disabled/></td>
+          <td><input class="max_demand_kva" value="{{ row.max_demand_kva|floatformat:2 }}" disabled/></td>
+          <td><input class="total_bill" value="{{ row.total_bill|floatformat:2 }}" disabled/></td>
+          <td><input class="per_unit_mseb_cost_direct" value="{{ row.per_unit_mseb_cost_direct|floatformat:2 }}" disabled/></td>
+          <td><input class="per_unit_mseb_cost_cumulative" value="{{ row.per_unit_mseb_cost_cumulative|floatformat:2 }}" disabled/></td>
+          <td><input class="demand_charges_per_kva" value="{{ row.demand_charges_per_kva|floatformat:2 }}"/></td>
+          <td><input class="levied_demand_charges" value="{{ row.levied_demand_charges|floatformat:2 }}" disabled/></td>
+          <td><input class="extra_demand_charges_paid" value="{{ row.extra_demand_charges_paid|floatformat:2 }}" disabled/></td>
+
+          <td class="col-remark"><input class="remark" value="{{ row.remark }}" disabled/></td>
+          <td class="action-buttons"><button class="edit-btn">Edit</button><button class="save-btn" style="display:none;">Save</button><button class="delete-btn">Delete</button></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="center-actions">
+    <button id="addRowBtn-mseb" class="add-row-btn btn-ghost">+ Add Row</button>
+    <button id="editAllBtn-mseb" class="add-row-btn btn-ghost">✏️ Edit All</button>
+    <button id="saveAllBtn-mseb" class="add-row-btn btn-primary">💾 Save All</button>
+    <button id="validateBtn-mseb" class="add-row-btn btn-ghost">🔍 Validate</button>
+    <button id="deleteSelectedBtn-mseb" class="add-row-btn btn-danger">🗑️ Delete Selected</button>
+    <button id="toggleShowSelectedBtn-mseb" class="add-row-btn btn-ghost" data-filtered="false">🔎 Show Selected</button>
+    <button onclick="window.location.href='{% url 'graphs:mseb_bill_graphs_unit3' %}'" class="add-row-btn" style="border-color: #0b5ed7; color: #0b5ed7;">📊 Graphs</button>
+  </div>
+
+  <!-- Pagination Controls -->
+  <div style="margin-top: 15px; padding: 10px; background: #f5f8fb; border-radius: 6px; display: flex; align-items: center; justify-content: center; gap: 20px; min-height: 45px;">
+    <div style="display: flex; gap: 8px; align-items: center; height: 100%; flex: 1; justify-content: flex-end;">
+      {% if page_obj.has_previous %}
+        <a href="?page=1" class="add-row-btn" style="text-decoration: none; display: flex; align-items: center; justify-content: center; height: 40px; line-height: 1; background: linear-gradient(180deg, #e6e9ef, #dfe4eb); color: #374151; border: 1px solid #d1d5db; padding: 8px 14px; border-radius: 8px; min-width: 120px; font-size: 14px; font-weight: 500; cursor: pointer; transition: all 0.2s ease;">⏮️ First</a>
+        <a href="?page={{ page_obj.previous_page_number }}" class="add-row-btn" style="text-decoration: none; display: flex; align-items: center; justify-content: center; height: 40px; line-height: 1; background: linear-gradient(180deg, #e6e9ef, #dfe4eb); color: #374151; border: 1px solid #d1d5db; padding: 8px 14px; border-radius: 8px; min-width: 120px; font-size: 14px; font-weight: 500; cursor: pointer; transition: all 0.2s ease;">⬅️ Previous</a>
+      {% else %}
+        <button class="add-row-btn" disabled style="display: flex; align-items: center; justify-content: center; height: 40px; line-height: 1; background: linear-gradient(180deg, #e6e9ef, #dfe4eb); color: #9ca3af; border: 1px solid #d1d5db; padding: 8px 14px; border-radius: 8px; min-width: 120px; font-size: 14px; font-weight: 500; opacity: 0.6; cursor: not-allowed;">⏮️ First</button>
+        <button class="add-row-btn" disabled style="display: flex; align-items: center; justify-content: center; height: 40px; line-height: 1; background: linear-gradient(180deg, #e6e9ef, #dfe4eb); color: #9ca3af; border: 1px solid #d1d5db; padding: 8px 14px; border-radius: 8px; min-width: 120px; font-size: 14px; font-weight: 500; opacity: 0.6; cursor: not-allowed;">⬅️ Previous</button>
+      {% endif %}
+    </div>
+    
+    <span style="color: #6b7280; font-weight: 500; white-space: nowrap; font-size: 14px; flex-shrink: 0;">Page {{ current_page }} of {{ total_pages }} ({{ total_count }} total records)</span>
+    
+    <div style="display: flex; gap: 8px; align-items: center; height: 100%; flex: 1; justify-content: flex-start;">
+      {% if page_obj.has_next %}
+        <a href="?page={{ page_obj.next_page_number }}" class="add-row-btn" style="text-decoration: none; display: flex; align-items: center; justify-content: center; height: 40px; line-height: 1; background: linear-gradient(180deg, #e6e9ef, #dfe4eb); color: #374151; border: 1px solid #d1d5db; padding: 8px 14px; border-radius: 8px; min-width: 120px; font-size: 14px; font-weight: 500; cursor: pointer; transition: all 0.2s ease;">Next ➡️</a>
+        <a href="?page={{ total_pages }}" class="add-row-btn" style="text-decoration: none; display: flex; align-items: center; justify-content: center; height: 40px; line-height: 1; background: linear-gradient(180deg, #e6e9ef, #dfe4eb); color: #374151; border: 1px solid #d1d5db; padding: 8px 14px; border-radius: 8px; min-width: 120px; font-size: 14px; font-weight: 500; cursor: pointer; transition: all 0.2s ease;">Last ⏭️</a>
+      {% else %}
+        <button class="add-row-btn" disabled style="display: flex; align-items: center; justify-content: center; height: 40px; line-height: 1; background: linear-gradient(180deg, #e6e9ef, #dfe4eb); color: #9ca3af; border: 1px solid #d1d5db; padding: 8px 14px; border-radius: 8px; min-width: 120px; font-size: 14px; font-weight: 500; opacity: 0.6; cursor: not-allowed;">Next ➡️</button>
+        <button class="add-row-btn" disabled style="display: flex; align-items: center; justify-content: center; height: 40px; line-height: 1; background: linear-gradient(180deg, #e6e9ef, #dfe4eb); color: #9ca3af; border: 1px solid #d1d5db; padding: 8px 14px; border-radius: 8px; min-width: 120px; font-size: 14px; font-weight: 500; opacity: 0.6; cursor: not-allowed;">Last ⏭️</button>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<script>
+const csrftoken = (document.cookie.match('(^|;)\\s*' + 'csrftoken' + '\\s*=\\s*([^;]+)') || [])[2];
+function safeNumber(v){ if(v===''||v===null||typeof v==='undefined') return null; const n=Number(String(v).replace(/,/g,'')); return isNaN(n)?null:n; }
+
+function collectRowDataMSEBBILL(row){
+  const data = {};
+  if(row.dataset.id) data.id = row.dataset.id;
+  const di = row.querySelector('.date-input'); if(di) data.date = di.value || null;
+  const fy = row.querySelector('.fy-select'); const fyc = row.querySelector('.fy-custom'); data.financial_year = (fy && fy.value==='custom' && fyc)?fyc.value:(fy?fy.value:'');
+  data.factory_status = row.querySelector('.status-select')?.value || 'working';
+  const fields = ['per_unit_cost','recorded_kwh','recorded_kvah','pf','contract_demand_kva','billed_demand_kva','max_demand_kw','max_demand_kva','total_bill','per_unit_mseb_cost_direct','per_unit_mseb_cost_cumulative','demand_charges_per_kva','levied_demand_charges','extra_demand_charges_paid','remark'];
+  fields.forEach(f=>{ const el = row.querySelector('.' + f); if(!el) return; const raw = el.value; if(f==='remark'){ data[f]=raw||''; } else { const n = safeNumber(raw); data[f] = n; } });
+  return data;
+}
+
+function enableRowEditingMSEBBILL(row, enable){ row.querySelectorAll('input:not([readonly]),select').forEach(el=>{ if(el.classList.contains('date-input')) return; el.disabled = !enable; }); if(enable){ row.classList.add('editing-row'); row.dataset.isEdited='true'; row.querySelector('.save-btn').style.display='inline-block'; row.querySelector('.edit-btn').style.display='none'; updateBilledDemandKva(row); updateMSEBCostDirect(row); updateMSEBCostCumulative(row); updateLeviedDemandCharges(row); updateExtraDemandChargesPaid(row); } else { row.classList.remove('editing-row'); row.dataset.isEdited='false'; row.querySelector('.save-btn').style.display='none'; row.querySelector('.edit-btn').style.display='inline-block'; }}
+
+function setupRowActionsMSEBBILL(row){ const edit = row.querySelector('.edit-btn'); const save = row.querySelector('.save-btn'); const del = row.querySelector('.delete-btn'); if(edit) edit.onclick = ()=>{ enableRowEditingMSEBBILL(row, true); }; if(save) save.onclick = async ()=>{ const rowsToSave = [row]; getNeighborRowsMSEBBILL(row).forEach(n => rowsToSave.push(n)); const payload = rowsToSave.map(r=> collectRowDataMSEBBILL(r)); try{ const res = await fetch("{% url 'mseb_bill_unit3_bulk_save' %}", { method:'POST', credentials:'include', headers:{'Content-Type':'application/json','X-CSRFToken':csrftoken}, body: JSON.stringify({rows: payload}) }); const j = await res.json().catch(()=>({})); if(res.ok && j.success){ rowsToSave.forEach(r=> enableRowEditingMSEBBILL(r,false)); if(j.created_map){ for(const c of j.created_map){ const id = c.id; const r = document.querySelectorAll('#mseb-bill-body .data-row')[c.temp_index]; if(r) r.dataset.id = id; } } alert('Saved'); } else { alert('Save failed: ' + JSON.stringify(j)); } }catch(e){ console.error(e); alert('Save error'); } }; if(del) del.onclick = async ()=>{ if(!confirm('Delete row?')) return; const id = row.dataset.id; if(!id){ const prev = row.previousElementSibling; row.remove(); if(prev && prev.classList && prev.classList.contains('data-row')){ try{ if(typeof ensureRowCalculationsInitialized === 'function'){ ensureRowCalculationsInitialized(prev); } if(typeof updateFormattedSpans === 'function'){ updateFormattedSpans(prev); } }catch(_){ } } return; } try{ const res = await fetch("{% url 'mseb_bill_unit3_delete_row' %}", { method:'POST', credentials:'include', headers:{'Content-Type':'application/json','X-CSRFToken':csrftoken}, body: JSON.stringify({id}) }); const j = await res.json().catch(()=>({})); if(res.ok && j.success){ row.remove(); alert('Deleted'); } else { alert('Delete failed'); } }catch(e){ console.error(e); alert('Delete error'); } };
+//===================insert row functionallity starts=======================
+  // ensure Insert button exists (insert a new row after this one)
+  let insertBtn = row.querySelector('.insert-btn');
+  if(!insertBtn){ insertBtn = document.createElement('button'); insertBtn.type='button'; insertBtn.className='insert-btn'; insertBtn.textContent = 'Insert'; insertBtn.style.marginLeft = '6px'; const actionCell = row.querySelector('.action-buttons'); if(actionCell) actionCell.insertBefore(insertBtn, actionCell.firstChild); }
+
+  insertBtn.onclick = ()=>{
+    const body = document.getElementById('mseb-bill-body'); if(!body) return;
+    const tr = document.createElement('tr'); tr.className = 'data-row'; tr.dataset.isNew='true';
+    tr.innerHTML = `
+    <td><input type="checkbox" class="select-row-checkbox"/></td>
+    <td class="date-cell"><div><span class="date-display"></span></div><div><input type="date" class="date-input"/></div></td>
+    <td class="fy-cell"><select class="fy-select"></select><input type="text" class="fy-custom" style="display:none;" value=""/></td>
+    <td><select class="status-select"><option value="working">Working</option><option value="weekoff">Week Off</option><option value="holiday">Holiday</option><option value="production_off">Production On:Staff Off</option><option value="production_on">Production Off:Staff On</option></select></td>
+    <td><input class="per_unit_cost"/></td>
+    <td><input class="recorded_kwh"/></td>
+    <td><input class="recorded_kvah"/></td>
+    <td><input class="pf"/></td>
+    <td><input class="contract_demand_kva"/></td>
+    <td><input class="billed_demand_kva" readonly/></td>
+    <td><input class="max_demand_kw"/></td>
+    <td><input class="max_demand_kva"/></td>
+    <td><input class="total_bill"/></td>
+    <td><input class="per_unit_mseb_cost_direct" readonly/></td>
+    <td><input class="per_unit_mseb_cost_cumulative" readonly/></td>
+    <td><input class="demand_charges_per_kva"/></td>
+    <td><input class="levied_demand_charges" readonly/></td>
+    <td><input class="extra_demand_charges_paid" readonly/></td>
+    <td class="col-remark"><input class="remark"/></td>
+    <td class="action-buttons"><button class="edit-btn">Edit</button><button class="save-btn" style="display:none;">Save</button><button class="delete-btn">Delete</button></td>
+    `;
+
+    // pick sensible default date: one day after current or midpoint to next
+    const curDi = row.querySelector('.date-input'); const curDd = row.querySelector('.date-display');
+    let baseDateStr = (curDi && curDi.value) ? curDi.value : (curDd? curDd.textContent : null);
+    let newDate = new Date(); if(baseDateStr){ try{ newDate = new Date(baseDateStr); }catch(_){ newDate = new Date(); } }
+    const next = row.nextElementSibling;
+    if(next && next.classList && next.classList.contains('data-row')){
+      const nextDi = next.querySelector('.date-input'); const nextDd = next.querySelector('.date-display');
+      const nextDateStr = (nextDi && nextDi.value) ? nextDi.value : (nextDd? nextDd.textContent : null);
+      if(nextDateStr){ const nd = new Date(nextDateStr); const oneDay = 24*60*60*1000; if(nd.getTime() > newDate.getTime() + oneDay){ newDate = new Date(newDate.getTime() + oneDay); } else { newDate = new Date(Math.floor((newDate.getTime() + nd.getTime())/2)); } }
+      else { newDate.setDate(newDate.getDate() + 1); }
+    } else { newDate.setDate(newDate.getDate() + 1); }
+    const iso = newDate.toISOString().split('T')[0];
+
+    body.insertBefore(tr, row.nextElementSibling);
+    const di = tr.querySelector('.date-input'); const dd = tr.querySelector('.date-display');
+    if(di){ di.value = iso; di.style.display = 'inline-block'; try{ di.focus(); if(di.showPicker) di.showPicker(); }catch(_){ } }
+    if(dd) dd.textContent = new Date(iso).toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+
+    setupRowActionsMSEBBILL(tr);
+    try{ initializeRowCommon(tr); }catch(e){ console.error('initializeRowCommon on inserted row', e); }
+    enableRowEditingMSEBBILL(tr, true);
+    try{ if(typeof markRowEdited === 'function') markRowEdited(tr); else tr.dataset.isEdited='true'; }catch(_){ }
+    try{ if(typeof ensureRowCalculationsInitialized === 'function'){ ensureRowCalculationsInitialized(row); ensureRowCalculationsInitialized(tr); } if(typeof updateFormattedSpans === 'function'){ updateFormattedSpans(row); updateFormattedSpans(tr); } }catch(_){ }
+    try{ const focusDi = tr.querySelector('.date-input'); if(focusDi){ focusDi.focus(); if(focusDi.showPicker) focusDi.showPicker(); } }catch(_){ }
+  };
+}
+//===================insert row functionallity ends=======================
+function updateStatusColor(row){ const select = row.querySelector('.status-select'); if(!select) return; function apply(){ select.classList.remove('status-working','status-weekoff','status-holiday','status-production_off','status-production_on'); select.classList.add('status-' + select.value); } apply(); select.onchange = apply; }
+
+function initializeRowCommon(row){
+  const dateInput = row.querySelector('.date-input');
+  const dateDisplay = row.querySelector('.date-display');
+  if(dateInput && !dateInput.value){ const t=new Date(); dateInput.value = t.toISOString().split('T')[0]; }
+  if(dateDisplay && dateInput) dateDisplay.textContent = new Date(dateInput.value).toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  if(dateDisplay) dateDisplay.onclick = ()=>{ dateInput.style.display='inline-block'; dateInput.focus(); if(dateInput.showPicker) dateInput.showPicker(); };
+  if(dateInput) dateInput.onchange = ()=>{ dateDisplay.textContent = new Date(dateInput.value).toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }); dateInput.style.display='none'; };
+
+  const fySelect = row.querySelector('.fy-select');
+  const fyCustom = row.querySelector('.fy-custom');
+  if(fySelect){
+    const existingVal = (fyCustom && fyCustom.value) ? fyCustom.value : (fySelect.options.length ? fySelect.options[0].value : '');
+    if(fySelect.options.length === 0){
+      const defaultFy = `${new Date().getFullYear()}-${String(new Date().getFullYear()+1).slice(-2)}`;
+      const firstVal = existingVal || defaultFy;
+      fySelect.innerHTML = `<option value="${firstVal}">${firstVal}</option><option value="custom">Custom</option>`;
+    } else {
+      if(existingVal){
+        let found = false;
+        for(let i=0;i<fySelect.options.length;i++){ if(fySelect.options[i].value === existingVal){ found = true; break; } }
+        if(!found){ const opt = document.createElement('option'); opt.value = existingVal; opt.text = existingVal; fySelect.insertBefore(opt, fySelect.firstChild); }
+      }
+    }
+    if(existingVal){ fySelect.value = existingVal; }
+    if(fyCustom) fyCustom.style.display = fySelect.value === 'custom' ? 'inline-block' : 'none';
+    fySelect.onchange = ()=>{ if(fyCustom) fyCustom.style.display = fySelect.value==='custom'?'inline-block':'none'; if(fySelect.value!=='custom' && fyCustom) fyCustom.value=''; }
+  }
+
+  updateStatusColor(row);
+  const statusSel = row.querySelector('.status-select');
+  if(statusSel){ statusSel.onclick = ()=> enableRowEditingMSEBBILL(row, true); }
+  if(fySelect){ fySelect.onclick = ()=> enableRowEditingMSEBBILL(row, true); }
+  row.querySelectorAll('input:not(.date-input):not(.select-row-checkbox), select').forEach(el=>{ el.disabled = true; });
+
+  // Add calculation for per_unit_mseb_cost_direct
+  const perUnitCostInput = row.querySelector('.per_unit_cost');
+  const recordedKvahInput = row.querySelector('.recorded_kvah');
+  if (perUnitCostInput && recordedKvahInput) {
+    const updateDirect = () => updateMSEBCostDirect(row);
+    perUnitCostInput.addEventListener('input', updateDirect);
+    recordedKvahInput.addEventListener('input', updateDirect);
+    // Initial update only for new or edited rows
+    if(row.dataset.isNew === 'true' || row.dataset.isEdited === 'true') updateDirect();
+  }
+
+  // Add calculation for per_unit_mseb_cost_cumulative
+  const totalBillInput = row.querySelector('.total_bill');
+  if (totalBillInput && recordedKvahInput) {
+    const updateCumulative = () => updateMSEBCostCumulative(row);
+    totalBillInput.addEventListener('input', updateCumulative);
+    recordedKvahInput.addEventListener('input', updateCumulative);
+    // Initial update only for new or edited rows
+    if(row.dataset.isNew === 'true' || row.dataset.isEdited === 'true') updateCumulative();
+  }
+
+  // Add calculation for levied_demand_charges
+  const demandChargesPerKvaInput = row.querySelector('.demand_charges_per_kva');
+  const billedDemandKvaInput = row.querySelector('.billed_demand_kva');
+  const maxDemandKvaInput = row.querySelector('.max_demand_kva');
+  if (demandChargesPerKvaInput && billedDemandKvaInput && maxDemandKvaInput) {
+    const updateLevied = () => {
+      updateLeviedDemandCharges(row);
+      updateExtraDemandChargesPaid(row);
+    };
+    demandChargesPerKvaInput.addEventListener('input', updateLevied);
+    billedDemandKvaInput.addEventListener('input', updateLevied);
+    maxDemandKvaInput.addEventListener('input', updateLevied);
+    // Initial update only for new or edited rows
+    if(row.dataset.isNew === 'true' || row.dataset.isEdited === 'true') updateLevied();
+  }
+
+  // Add calculation for billed_demand_kva
+  const contractDemandKvaInput = row.querySelector('.contract_demand_kva');
+  if (contractDemandKvaInput && billedDemandKvaInput) {
+    const updateBilled = () => {
+      updateBilledDemandKva(row);
+      updateLeviedDemandCharges(row);  // since billed changes, update levied
+      updateExtraDemandChargesPaid(row);
+    };
+    contractDemandKvaInput.addEventListener('input', updateBilled);
+    // Initial update only for new or edited rows
+    if(row.dataset.isNew === 'true' || row.dataset.isEdited === 'true') updateBilled();
+  }
+
+  // Keep extra charges in sync with all inputs that affect it
+  if (demandChargesPerKvaInput && maxDemandKvaInput) {
+    const updateExtra = () => updateExtraDemandChargesPaid(row);
+    demandChargesPerKvaInput.addEventListener('input', updateExtra);
+    maxDemandKvaInput.addEventListener('input', updateExtra);
+  }
+}
+
+// Mark row as edited - show save button, hide edit button
+function markRowEdited(row){
+  if(!row) return;
+  try{
+    row.dataset.isEdited = 'true';
+    row.classList.add('editing-row');
+    const sv = row.querySelector('.save-btn'); 
+    const ed = row.querySelector('.edit-btn');
+    if(sv) sv.style.display = 'inline-block';
+    if(ed) ed.style.display = 'none';
+  }catch(e){ console.error('markRowEdited', e); }
+}
+
+// Mark row as not edited - hide save button, show edit button
+function markRowUnedited(row){
+  if(!row) return;
+  try{
+    row.dataset.isEdited = 'false';
+    row.classList.remove('editing-row');
+    const sv = row.querySelector('.save-btn'); 
+    const ed = row.querySelector('.edit-btn');
+    if(sv) sv.style.display = 'none';
+    if(ed) ed.style.display = 'inline-block';
+  }catch(e){ console.error('markRowUnedited', e); }
+}
+
+function getNeighborRowsMSEBBILL(row){ const rows = []; const prev = row.previousElementSibling; if(prev && prev.classList && prev.classList.contains('data-row')) rows.push(prev); const next = row.nextElementSibling; if(next && next.classList && next.classList.contains('data-row')) rows.push(next); return rows; }
+
+// Edit All function - enables editing for all currently visible rows
+function editAllMSEBBILL(){
+  const rows = Array.from(document.querySelectorAll('#mseb-bill-body .data-row'));
+  if(!rows.length){ alert('No rows to edit'); return; }
+  
+  let edited = 0;
+  rows.forEach(row=>{
+    // Skip rows that are already being edited
+    if(row.classList.contains('editing-row')) return;
+    
+    // Skip new rows that are already in edit mode
+    if(row.dataset.isNew === 'true') return;
+    
+    // Enable editing for this row
+    enableRowEditingMSEBBILL(row, true);
+    row.classList.add('editing-row');
+    row.dataset.isEdited = 'true';
+    markRowEdited(row);
+    
+    // Show save button, hide edit button
+    const editBtn = row.querySelector('.edit-btn');
+    const saveBtn = row.querySelector('.save-btn');
+    if(editBtn) editBtn.style.display = 'none';
+    if(saveBtn) saveBtn.style.display = 'inline-block';
+    
+    edited += 1;
+  });
+  
+  alert(`✓ ${edited} row(s) enabled for editing`);
+}
+
+function addRowMSEBBILL(){
+  const body = document.getElementById('mseb-bill-body');
+  const tr = document.createElement('tr');
+  tr.className = 'data-row';
+  tr.dataset.isNew='true';
+  tr.innerHTML = `
+    <td><input type="checkbox" class="select-row-checkbox"/></td>
+    <td class="date-cell"><div><span class="date-display"></span></div><div><input type="date" class="date-input"/></div></td>
+    <td class="fy-cell"><select class="fy-select"></select><input type="text" class="fy-custom" style="display:none;" value=""/></td>
+    <td><select class="status-select"><option value="working">Working</option><option value="weekoff">Week Off</option><option value="holiday">Holiday</option><option value="production_off">Production On:Staff Off</option><option value="production_on">Production Off:Staff On</option></select></td>
+    <td><input class="per_unit_cost"/></td>
+    <td><input class="recorded_kwh"/></td>
+    <td><input class="recorded_kvah"/></td>
+    <td><input class="pf"/></td>
+    <td><input class="contract_demand_kva"/></td>
+    <td><input class="billed_demand_kva" readonly/></td>
+    <td><input class="max_demand_kw"/></td>
+    <td><input class="max_demand_kva"/></td>
+    <td><input class="total_bill"/></td>
+    <td><input class="per_unit_mseb_cost_direct" readonly/></td>
+    <td><input class="per_unit_mseb_cost_cumulative" readonly/></td>
+    <td><input class="demand_charges_per_kva"/></td>
+    <td><input class="levied_demand_charges" readonly/></td>
+    <td><input class="extra_demand_charges_paid" readonly/></td>
+    <td class="col-remark"><input class="remark"/></td>
+    <td class="action-buttons"><button class="edit-btn">Edit</button><button class="save-btn" style="display:none;">Save</button><button class="delete-btn">Delete</button></td>
+  `;
+
+  // compute next date based on last row
+  const lastDate = (()=>{ const rows = body.querySelectorAll('.data-row'); if(!rows.length) return null; const last = rows[rows.length-1]; const di = last.querySelector('.date-input'); return di && di.value ? new Date(di.value) : null; })();
+  let next = lastDate ? new Date(lastDate) : new Date();
+  next.setDate(next.getDate()+1);
+  const iso = next.toISOString().split('T')[0];
+
+  body.appendChild(tr);
+  const di = tr.querySelector('.date-input'); const dd = tr.querySelector('.date-display');
+  if(di){ di.value = iso; di.style.display='inline-block'; try{ di.focus(); if(di.showPicker) di.showPicker(); }catch(_){ } }
+  if(dd) dd.textContent = new Date(iso).toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+
+  setupRowActionsMSEBBILL(tr);
+  try{ initializeRowCommon(tr); }catch(e){ console.error(e); }
+  enableRowEditingMSEBBILL(tr, true);
+  try{ tr.dataset.isEdited='true'; }catch(_){ }
+}
+
+async function saveAllMSEBBILL(){ const all = Array.from(document.querySelectorAll('#mseb-bill-body .data-row')); const edited = all.filter(r=> r.dataset.isNew==='true' || r.dataset.isEdited==='true'); if(!edited.length){ alert('No changes'); return; } const toSaveSet = new Set(); edited.forEach(r => { toSaveSet.add(r); getNeighborRowsMSEBBILL(r).forEach(n => toSaveSet.add(n)); }); const toSave = all.filter(r => toSaveSet.has(r)); const payload = toSave.map(r=> collectRowDataMSEBBILL(r)); try{ const res = await fetch("{% url 'mseb_bill_unit3_bulk_save' %}", { method:'POST', credentials:'include', headers:{'Content-Type':'application/json','X-CSRFToken':csrftoken}, body: JSON.stringify({rows: payload}) }); const j = await res.json().catch(()=>({})); if(res.ok && j.success){ if(j.created_map){ for(const c of j.created_map){ const r = toSave[c.temp_index]; if(r) r.dataset.id = c.id; } } toSave.forEach(r=>{ enableRowEditingMSEBBILL(r,false); }); alert('Saved'); } else { alert('Save failed: ' + JSON.stringify(j)); } }catch(e){ console.error(e); alert('Save error'); } }
+
+async function runValidateMSEBBILL(){ const all = Array.from(document.querySelectorAll('#mseb-bill-body .data-row')); if(!all.length) return; const payload = all.map(r=> collectRowDataMSEBBILL(r)); try{ const res = await fetch("{% url 'mseb_bill_unit3_validate_rows' %}", { method:'POST', credentials:'include', headers:{'Content-Type':'application/json','X-CSRFToken':csrftoken}, body: JSON.stringify({rows: payload}) }); const j = await res.json().catch(()=>({})); if(res.ok && j.success){ const suggestions = j.suggestions || []; if(!suggestions.length){ alert('No suggestions'); return; } for(const s of suggestions){ const idx=s.index; const expected=s.expected||{}; const row=all[idx]; if(!row) continue; if(expected.billed_demand_kva!=null){ const el=row.querySelector('.billed_demand_kva'); if(el) el.value = expected.billed_demand_kva; } } alert('Applied suggestions locally. Save to persist.'); } else { alert('Validation failed'); } }catch(e){ console.error(e); alert('Validation error'); } }
+
+document.addEventListener('DOMContentLoaded', ()=>{ document.querySelectorAll('#mseb-bill-body .data-row').forEach(r=>{ setupRowActionsMSEBBILL(r); initializeRowCommon(r); }); document.getElementById('addRowBtn-mseb').onclick = addRowMSEBBILL; document.getElementById('editAllBtn-mseb').onclick = editAllMSEBBILL; document.getElementById('saveAllBtn-mseb').onclick = saveAllMSEBBILL; document.getElementById('validateBtn-mseb').onclick = runValidateMSEBBILL; const deleteSelectedBtn = document.getElementById('deleteSelectedBtn-mseb'); const toggleShowBtn = document.getElementById('toggleShowSelectedBtn-mseb'); const selectAllHeader = document.getElementById('selectAllHeader-mseb'); if(deleteSelectedBtn) deleteSelectedBtn.onclick = async ()=>{ const selected = Array.from(document.querySelectorAll('#mseb-bill-body .select-row-checkbox:checked')); if(!selected.length){ alert('No rows selected'); return; } if(!confirm(`Delete ${selected.length} selected row(s)?`)) return; const ids = []; selected.forEach(cb=>{ const r = cb.closest('.data-row'); if(!r) return; if(r.dataset.id) ids.push(r.dataset.id); else r.remove(); }); for(const id of ids){ try{ const res = await fetch("{% url 'mseb_bill_unit3_delete_row' %}", { method:'POST', credentials:'include', headers:{'Content-Type':'application/json','X-CSRFToken':csrftoken}, body: JSON.stringify({id}) }); const j = await res.json().catch(()=>({})); if(res.ok && j.success){ const row = document.querySelector(`.data-row[data-id="${id}"]`); if(row) row.remove(); } else console.warn('Delete failed', id, j); } catch(e){ console.error(e); } } }; if(toggleShowBtn) toggleShowBtn.onclick = ()=>{ const isFiltered = toggleShowBtn.dataset.filtered === 'true'; if(!isFiltered){ const selected = Array.from(document.querySelectorAll('#mseb-bill-body .select-row-checkbox:checked')); if(!selected.length){ alert('No rows selected'); return; } document.querySelectorAll('#mseb-bill-body .data-row').forEach(row=>{ const cb = row.querySelector('.select-row-checkbox'); if(!cb || !cb.checked) row.classList.add('hidden-by-filter'); else row.classList.remove('hidden-by-filter'); }); toggleShowBtn.textContent = '🔁 Show All'; toggleShowBtn.dataset.filtered = 'true'; } else { document.querySelectorAll('#mseb-bill-body .data-row.hidden-by-filter').forEach(r=> r.classList.remove('hidden-by-filter')); toggleShowBtn.textContent = '🔎 Show Selected'; toggleShowBtn.dataset.filtered = 'false'; } }; if(selectAllHeader) selectAllHeader.onchange = (e)=>{ const checked = e.target.checked; document.querySelectorAll('#mseb-bill-body .select-row-checkbox').forEach(cb=> cb.checked = checked); };
+
+  // wire column filters (date, financial year, factory status) for MSEB Bill
+  const dateColBtnMseb = document.getElementById('dateColFilterBtn-mseb');
+  if(dateColBtnMseb){ dateColBtnMseb.onclick = (e)=>{ e.stopPropagation(); const popup = document.getElementById('mseb-date-filter-popup'); if(popup && popup.style.display==='block'){ popup.style.display='none'; dateColBtnMseb.classList.remove('active'); } else { openDateColumnFilterPopupMSEB(); } }; }
+  const fyBtnMseb = document.getElementById('fyColFilterBtn-mseb'); if(fyBtnMseb) fyBtnMseb.onclick = (e)=>{ e.stopPropagation(); openValueColumnFilterMSEB(fyBtnMseb, 'financial_year', 'Financial Year'); fyBtnMseb.dataset.valBtn='financial_year'; };
+  const statusBtnMseb = document.getElementById('statusColFilterBtn-mseb'); if(statusBtnMseb) statusBtnMseb.onclick = (e)=>{ e.stopPropagation(); openValueColumnFilterMSEB(statusBtnMseb, 'factory_status', 'Factory Status'); statusBtnMseb.dataset.valBtn='factory_status'; };
+ //=================numeric and remark filter start===========
+  // wire numeric column buttons (data-col-btn)
+  document.querySelectorAll('#mseb-bill-table .col-filter-icon[data-col-btn]').forEach(btn=>{ btn.onclick = (e)=>{ e.stopPropagation(); const col = btn.getAttribute('data-col-btn'); openNumericColumnFilterMSEB(btn, col); btn.dataset.colBtn = col; }; });
+  const remarkBtnMseb = document.getElementById('remarkColFilterBtn-mseb'); if(remarkBtnMseb) remarkBtnMseb.onclick = (e)=>{ e.stopPropagation(); openValueColumnFilterMSEB(remarkBtnMseb, 'remark', 'Remark'); remarkBtnMseb.dataset.valBtn='remark'; };
+
+  // Sort rows by date asc so latest is always at bottom
+  const tbody = document.getElementById('mseb-bill-body');
+  if(tbody){
+    const rows = Array.from(tbody.querySelectorAll('.data-row'));
+    rows.sort((a,b)=>{
+      const da = (a.querySelector('.date-input') && a.querySelector('.date-input').value) || (a.querySelector('.date-display') && a.querySelector('.date-display').textContent) || '';
+      const db = (b.querySelector('.date-input') && b.querySelector('.date-input').value) || (b.querySelector('.date-display') && b.querySelector('.date-display').textContent) || '';
+      const ta = new Date(da).getTime() || 0;
+      const tb = new Date(db).getTime() || 0;
+      return ta - tb;
+    });
+    rows.forEach(r=>tbody.appendChild(r));
+  }
+});
+ //=================numeric and remark filter end===========
+/* ==========resuable start=========== Value-list column filter (Financial Year / Status / Remark) ==================== */
+function createValueColumnFilterDG(){
+  let popup = document.getElementById('dg-value-filter-popup'); if(popup) return popup;
+  popup = document.createElement('div'); popup.id = 'dg-value-filter-popup'; popup.className='col-filter-popup';
+  popup.innerHTML = `
+    <div class="row"><strong id="dg-value-filter-title">Filter</strong></div>
+    <div class="row"><input type="text" id="dg-value-filter-search" placeholder="Search" style="width:100%;padding:6px;border:1px solid #ddd;border-radius:4px;"/></div>
+    <div id="dg-value-filter-list" style="max-height:220px;overflow:auto;margin-top:8px;margin-bottom:8px;"></div>
+    <div style="text-align:right;margin-top:8px;"><button id="dg-value-filter-clear" class="btn-muted">Clear</button><button id="dg-value-filter-apply" class="btn-primary">Apply</button></div>
+  `;
+  document.body.appendChild(popup);
+  popup.querySelector('#dg-value-filter-search').oninput = (e)=>{
+    const q = e.target.value.toLowerCase(); popup.querySelectorAll('.dg-value-filter-item').forEach(it=>{ const t = it.dataset.value.toLowerCase(); it.style.display = t.includes(q)?'block':'none'; });
+  };
+  popup.querySelector('#dg-value-filter-clear').onclick = ()=>{ clearValueColumnFilterDG(); };
+  popup.querySelector('#dg-value-filter-apply').onclick = ()=>{ applyValueColumnFilterDG(); };
+  document.addEventListener('click', (e)=>{ const activeBtn = document.querySelector('.col-filter-icon.active[data-val-btn]'); const p = document.getElementById('dg-value-filter-popup'); if(!p) return; if(p.style.display==='none') return; if(activeBtn && (activeBtn.contains(e.target) || p.contains(e.target))) return; p.style.display='none'; if(activeBtn) activeBtn.classList.remove('active'); });
+  return popup;
+}
+
+function openValueColumnFilterDG(anchorBtn, fieldName, title){
+  const popup = createValueColumnFilterDG();
+  const list = popup.querySelector('#dg-value-filter-list'); list.innerHTML=''; popup.querySelector('#dg-value-filter-title').textContent = title || 'Filter'; popup.querySelector('#dg-value-filter-search').value = '';
+  if(fieldName === 'factory_status'){
+    const opts = [['working','Working'],['weekoff','Week Off'],['holiday','Holiday'],['production_off','Production On:Staff Off'],['production_on','Production Off:Staff On']];
+    const counts = {};
+    document.querySelectorAll('#solar-body .data-row').forEach(r=>{ const s = r.querySelector('.status-select'); const v = s? s.value : ''; counts[v] = (counts[v]||0) + 1; });
+    for(const [val,label] of opts){ const c = counts[val]||0; const it = document.createElement('div'); it.className='dg-value-filter-item'; it.style.padding='6px 4px'; it.dataset.value = val; it.innerHTML = `<label style="display:flex;gap:8px;align-items:center;"><input type=checkbox class="dg-value-filter-chk" value="${escapeHtml(val)}" checked/><span style="flex:1">${escapeHtml(label)} <small style='color:#666;margin-left:6px;'>(${c})</small></span></label>`; list.appendChild(it); }
+    const blankCount = counts['']||0; if(blankCount>0){ const it = document.createElement('div'); it.className='dg-value-filter-item'; it.style.padding='6px 4px'; it.dataset.value=''; it.innerHTML = `<label style="display:flex;gap:8px;align-items:center;"><input type=checkbox class="dg-value-filter-chk" value="(blank)" checked/><span style="flex:1">(blank) <small style='color:#666;margin-left:6px;'>(${blankCount})</small></span></label>`; list.appendChild(it); }
+  } else if(fieldName === 'remark'){
+    list.innerHTML = '<div style="padding:6px 4px;color:#666;">Type text above and click Apply to filter remarks (contains)</div>';
+  } else {
+    const vals = new Map();
+    document.querySelectorAll('#solar-body .data-row').forEach(r=>{
+      const el = (fieldName==='financial_year')? r.querySelector('.fy-select') || r.querySelector('.fy-custom') : r.querySelector('.status-select');
+      if(!el) return; const v = (el.tagName==='SELECT'||el.tagName==='INPUT')? el.value : (el.textContent||''); const key = v===null||typeof v==='undefined'? '': String(v);
+      if(!vals.has(key)) vals.set(key,0); vals.set(key, vals.get(key)+1);
+    });
+    for(const [v,c] of vals){ const display = v || '(blank)'; const it = document.createElement('div'); it.className='dg-value-filter-item'; it.style.padding='6px 4px'; it.dataset.value = display; it.innerHTML = `<label style="display:flex;gap:8px;align-items:center;"><input type=checkbox class="dg-value-filter-chk" value="${escapeHtml(display)}" checked/><span style="flex:1">${escapeHtml(display)} <small style='color:#666;margin-left:6px;'>(${c})</small></span></label>`; list.appendChild(it); }
+  }
+  const rect = anchorBtn.getBoundingClientRect(); popup.style.left = (rect.left + window.scrollX) + 'px'; popup.style.top = (rect.bottom + window.scrollY + 6) + 'px'; popup.style.display='block'; anchorBtn.classList.add('active'); popup.dataset.field = fieldName;
+}
+
+function applyValueColumnFilterDG(){ const popup = document.getElementById('dg-value-filter-popup'); if(!popup) return; const field = popup.dataset.field; if(field === 'remark'){ const q = (popup.querySelector('#dg-value-filter-search').value||'').toLowerCase().trim(); if(q===''){ alert('Enter search text'); return; } document.querySelectorAll('#solar-body .data-row').forEach(r=>{ const ri = r.querySelector('.remark'); const v = ri? (ri.value||'').toLowerCase() : ''; if(v.includes(q)) r.classList.remove('hidden-by-date-col-filter'); else r.classList.add('hidden-by-date-col-filter'); }); popup.style.display='none'; return; } const checks = Array.from(popup.querySelectorAll('.dg-value-filter-chk')).filter(c=>c.checked).map(c=>c.value); document.querySelectorAll('#solar-body .data-row').forEach(r=>{ let v = ''; if(field==='financial_year'){ const s = r.querySelector('.fy-select'); const c = r.querySelector('.fy-custom'); v = (s && s.value==='custom' && c)? c.value : (s? s.value : ''); } else if(field==='factory_status' || field==='status'){ const si = r.querySelector('.status-select'); v = si? si.value : ''; } v = (v===null||typeof v==='undefined')? '': String(v); const isBlankChecked = checks.includes('(blank)'); if((v==='' && !isBlankChecked) || (v!=='' && !checks.includes(v))) r.classList.add('hidden-by-date-col-filter'); else r.classList.remove('hidden-by-date-col-filter'); }); popup.style.display='none'; const activeBtn = document.querySelector('.col-filter-icon.active[data-val-btn]'); if(activeBtn) activeBtn.classList.add('active'); }
+
+function clearValueColumnFilterDG(){ document.querySelectorAll('#solar-body .data-row.hidden-by-date-col-filter').forEach(r=> r.classList.remove('hidden-by-date-col-filter')); const popup = document.getElementById('dg-value-filter-popup'); if(popup) popup.style.display='none'; const activeBtn = document.querySelector('.col-filter-icon.active[data-val-btn]'); if(activeBtn) activeBtn.classList.remove('active'); }
+
+/* ----------------- Per-column Date filter ----------------- */
+function createDateColumnFilterDG(){ let popup = document.getElementById('dg-date-filter-popup'); if(popup) return popup; popup = document.createElement('div'); popup.id = 'dg-date-filter-popup'; popup.className = 'col-filter-popup'; popup.innerHTML = `
+    <div class="row">
+      <label>Operator</label>
+      <select id="dg-date-col-op">
+        <option value="equals">Equals</option>
+        <option value="before">Before</option>
+        <option value="after">After</option>
+        <option value="between">Between</option>
+      </select>
+    </div>
+    <div class="row" id="dg-date-col-inputs">
+      <input type="date" id="dg-date-col-val1" style="margin-right:6px;" />
+      <input type="date" id="dg-date-col-val2" style="display:none;" />
+    </div>
+    <div style="text-align:right;margin-top:8px;">
+      <button id="dg-date-col-clear" class="btn-muted">Clear</button>
+      <button id="dg-date-col-apply" class="btn-primary">Apply</button>
+    </div>
+  `; document.body.appendChild(popup);
+  const op = popup.querySelector('#dg-date-col-op'); const val1 = popup.querySelector('#dg-date-col-val1'); const val2 = popup.querySelector('#dg-date-col-val2');
+  op.onchange = ()=>{ if(op.value==='between'){ val2.style.display='inline-block'; } else { val2.style.display='none'; val2.value=''; } };
+  popup.querySelector('#dg-date-col-clear').onclick = ()=>{ clearDateColumnFilterDG(); };
+  popup.querySelector('#dg-date-col-apply').onclick = ()=>{ applyDateColumnFilterDG(); };
+  document.addEventListener('click', (e)=>{ const btn = document.getElementById('dateColFilterBtn'); if(!btn) return; const popped = document.getElementById('dg-date-filter-popup'); if(!popped) return; if(popped.style.display==='none') return; if(btn.contains(e.target) || popped.contains(e.target)) return; popped.style.display='none'; btn.classList.remove('active'); });
+  return popup;
+}
+
+function openDateColumnFilterPopupDG(){ const btn = document.getElementById('dateColFilterBtn'); if(!btn) return; const popup = createDateColumnFilterDG(); const rect = btn.getBoundingClientRect(); popup.style.left = (rect.left + window.scrollX) + 'px'; popup.style.top = (rect.bottom + window.scrollY + 6) + 'px'; popup.style.display = 'block'; btn.classList.add('active'); }
+
+function applyDateColumnFilterDG(){ const popup = document.getElementById('dg-date-filter-popup'); if(!popup) return; const op = popup.querySelector('#dg-date-col-op').value; const v1 = popup.querySelector('#dg-date-col-val1').value; const v2 = popup.querySelector('#dg-date-col-val2').value; if(!v1){ alert('Please select a date'); return; } document.querySelectorAll('#solar-body .data-row').forEach(row=>{ const di = row.querySelector('.date-input'); const rowDate = di && di.value ? di.value : null; let keep = false; if(!rowDate) keep = false; else { if(op==='equals') keep = (rowDate === v1); else if(op==='before') keep = (rowDate < v1); else if(op==='after') keep = (rowDate > v1); else if(op==='between') { if(!v2){ keep = (rowDate === v1); } else keep = (rowDate >= v1 && rowDate <= v2); } } if(!keep) row.classList.add('hidden-by-date-col-filter'); else row.classList.remove('hidden-by-date-col-filter'); }); popup.style.display='none'; document.getElementById('dateColFilterBtn').classList.add('active'); }
+
+function clearDateColumnFilterDG(){ document.querySelectorAll('#solar-body .data-row.hidden-by-date-col-filter').forEach(r=> r.classList.remove('hidden-by-date-col-filter')); const popup = document.getElementById('dg-date-filter-popup'); if(popup){ popup.querySelector('#dg-date-col-val1').value=''; popup.querySelector('#dg-date-col-val2').value=''; popup.style.display='none'; } const btn = document.getElementById('dateColFilterBtn'); if(btn) btn.classList.remove('active'); }
+
+function escapeHtml(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+document.addEventListener('DOMContentLoaded', ()=>{
+  document.querySelectorAll('#solar-body .data-row').forEach(r=>{ setupRowActionsSolar(r); initializeRowCommon(r); });
+  document.getElementById('addRowBtn-solar').onclick = addRowSolar;
+  document.getElementById('saveAllBtn-solar').onclick = saveAllSolar;
+  document.getElementById('validateBtn-solar').onclick = runValidateSolar;
+  const deleteSelectedBtn = document.getElementById('deleteSelectedBtn-solar');
+  const toggleShowBtn = document.getElementById('toggleShowSelectedBtn-solar');
+  const selectAllHeader = document.getElementById('selectAllHeader-solar');
+
+  if(deleteSelectedBtn) deleteSelectedBtn.onclick = async ()=>{
+    const selected = Array.from(document.querySelectorAll('#solar-body .select-row-checkbox:checked'));
+    if(!selected.length){ alert('No rows selected'); return; }
+    if(!confirm(`Delete ${selected.length} selected row(s)?`)) return;
+    const ids = [];
+    selected.forEach(cb=>{ const r = cb.closest('.data-row'); if(!r) return; if(r.dataset.id) ids.push(r.dataset.id); else r.remove(); });
+    for(const id of ids){ try{ const res = await fetch("{% url 'solar_unit3_delete_row' %}", { method:'POST', credentials:'include', headers:{'Content-Type':'application/json','X-CSRFToken':csrftoken}, body: JSON.stringify({id}) }); const j = await res.json().catch(()=>({})); if(res.ok && j.success){ const row = document.querySelector(`.data-row[data-id="${id}"]`); if(row) row.remove(); } else console.warn('Delete failed', id, j); } catch(e){ console.error(e); } }
+  };
+
+  if(toggleShowBtn) toggleShowBtn.onclick = ()=>{
+    const isFiltered = toggleShowBtn.dataset.filtered === 'true';
+    if(!isFiltered){ const selected = Array.from(document.querySelectorAll('#solar-body .select-row-checkbox:checked')); if(!selected.length){ alert('No rows selected'); return; } document.querySelectorAll('#solar-body .data-row').forEach(row=>{ const cb = row.querySelector('.select-row-checkbox'); if(!cb || !cb.checked) row.classList.add('hidden-by-filter'); else row.classList.remove('hidden-by-filter'); }); toggleShowBtn.textContent = '🔁 Show All'; toggleShowBtn.dataset.filtered = 'true'; }
+    else { document.querySelectorAll('#solar-body .data-row.hidden-by-filter').forEach(r=> r.classList.remove('hidden-by-filter')); toggleShowBtn.textContent = '🔎 Show Selected'; toggleShowBtn.dataset.filtered = 'false'; }
+  };
+
+  if(selectAllHeader) selectAllHeader.onchange = (e)=>{ const checked = e.target.checked; document.querySelectorAll('#solar-body .select-row-checkbox').forEach(cb=> cb.checked = checked); };
+
+  // wire column filters (date, financial year, factory status)
+  const dateColBtn = document.getElementById('dateColFilterBtn');
+  if(dateColBtn){ dateColBtn.onclick = (e)=>{ e.stopPropagation(); const popup = document.getElementById('dg-date-filter-popup'); if(popup && popup.style.display==='block'){ popup.style.display='none'; dateColBtn.classList.remove('active'); } else { openDateColumnFilterPopupDG(); } }; }
+  const fyBtn = document.getElementById('fyColFilterBtn'); if(fyBtn) fyBtn.onclick = (e)=>{ e.stopPropagation(); openValueColumnFilterDG(fyBtn, 'financial_year', 'Financial Year'); fyBtn.dataset.valBtn='financial_year'; };
+  const statusBtn = document.getElementById('statusColFilterBtn'); if(statusBtn) statusBtn.onclick = (e)=>{ e.stopPropagation(); openValueColumnFilterDG(statusBtn, 'factory_status', 'Factory Status'); statusBtn.dataset.valBtn='factory_status'; };
+});
+
+/* ==========resuable stop=========== Value-list column filter (Financial Year / Status / Remark) ==================== */
+
+/* ----------------- MSEB-specific Value/date filters (scoped) ----------------- */
+function createValueColumnFilterMSEB(){ let popup = document.getElementById('mseb-value-filter-popup'); if(popup) return popup; popup = document.createElement('div'); popup.id = 'mseb-value-filter-popup'; popup.className='col-filter-popup'; popup.innerHTML = `
+    <div class="row"><strong id="mseb-value-filter-title">Filter</strong></div>
+    <div class="row"><input type="text" id="mseb-value-filter-search" placeholder="Search" style="width:100%;padding:6px;border:1px solid #ddd;border-radius:4px;"/></div>
+    <div id="mseb-value-filter-list" style="max-height:220px;overflow:auto;margin-top:8px;margin-bottom:8px;"></div>
+    <div style="text-align:right;margin-top:8px;"><button id="mseb-value-filter-clear" class="btn-muted">Clear</button><button id="mseb-value-filter-apply" class="btn-primary">Apply</button></div>
+  `;
+  document.body.appendChild(popup);
+  popup.querySelector('#mseb-value-filter-search').oninput = (e)=>{ const q = e.target.value.toLowerCase(); popup.querySelectorAll('.mseb-value-filter-item').forEach(it=>{ const t = it.dataset.value.toLowerCase(); it.style.display = t.includes(q)?'block':'none'; }); };
+  popup.querySelector('#mseb-value-filter-clear').onclick = ()=>{ clearValueColumnFilterMSEB(); };
+  popup.querySelector('#mseb-value-filter-apply').onclick = ()=>{ applyValueColumnFilterMSEB(); };
+  document.addEventListener('click', (e)=>{ const activeBtn = document.querySelector('.col-filter-icon.active[data-val-btn]'); const p = document.getElementById('mseb-value-filter-popup'); if(!p) return; if(p.style.display==='none') return; if(activeBtn && (activeBtn.contains(e.target) || p.contains(e.target))) return; p.style.display='none'; if(activeBtn) activeBtn.classList.remove('active'); });
+  return popup;
+}
+
+function openValueColumnFilterMSEB(anchorBtn, fieldName, title){
+  const popup = createValueColumnFilterMSEB();
+  const list = popup.querySelector('#mseb-value-filter-list'); list.innerHTML=''; popup.querySelector('#mseb-value-filter-title').textContent = title || 'Filter'; popup.querySelector('#mseb-value-filter-search').value = '';
+  if(fieldName === 'factory_status'){
+    const opts = [['working','Working'],['weekoff','Week Off'],['holiday','Holiday'],['production_off','Production On:Staff Off'],['production_on','Production Off:Staff On']];
+    const counts = {};
+    document.querySelectorAll('#mseb-bill-body .data-row').forEach(r=>{ const s = r.querySelector('.status-select'); const v = s? s.value : ''; counts[v] = (counts[v]||0) + 1; });
+    for(const [val,label] of opts){ const c = counts[val]||0; const it = document.createElement('div'); it.className='mseb-value-filter-item'; it.style.padding='6px 4px'; it.dataset.value = val; it.innerHTML = `<label style="display:flex;gap:8px;align-items:center;"><input type=checkbox class="mseb-value-filter-chk" value="${escapeHtml(val)}" checked/><span style="flex:1">${escapeHtml(label)} <small style='color:#666;margin-left:6px;'>(${c})</small></span></label>`; list.appendChild(it); }
+    const blankCount = counts['']||0; if(blankCount>0){ const it = document.createElement('div'); it.className='mseb-value-filter-item'; it.style.padding='6px 4px'; it.dataset.value=''; it.innerHTML = `<label style="display:flex;gap:8px;align-items:center;"><input type=checkbox class="mseb-value-filter-chk" value="(blank)" checked/><span style="flex:1">(blank) <small style='color:#666;margin-left:6px;'>(${blankCount})</small></span></label>`; list.appendChild(it); }
+  } else if(fieldName === 'remark'){
+    list.innerHTML = '<div style="padding:6px 4px;color:#666;">Type text above and click Apply to filter remarks (contains)</div>';
+  } else {
+    const vals = new Map();
+    document.querySelectorAll('#mseb-bill-body .data-row').forEach(r=>{ const el = (fieldName==='financial_year')? r.querySelector('.fy-select') || r.querySelector('.fy-custom') : r.querySelector('.status-select'); if(!el) return; const v = (el.tagName==='SELECT'||el.tagName==='INPUT')? el.value : (el.textContent||''); const key = v===null||typeof v==='undefined'? '': String(v); if(!vals.has(key)) vals.set(key,0); vals.set(key, vals.get(key)+1); });
+    for(const [v,c] of vals){ const display = v || '(blank)'; const it = document.createElement('div'); it.className='mseb-value-filter-item'; it.style.padding='6px 4px'; it.dataset.value = display; it.innerHTML = `<label style="display:flex;gap:8px;align-items:center;"><input type=checkbox class="mseb-value-filter-chk" value="${escapeHtml(display)}" checked/><span style="flex:1">${escapeHtml(display)} <small style='color:#666;margin-left:6px;'>(${c})</small></span></label>`; list.appendChild(it); }
+  }
+  const rect = anchorBtn.getBoundingClientRect(); popup.style.left = (rect.left + window.scrollX) + 'px'; popup.style.top = (rect.bottom + window.scrollY + 6) + 'px'; popup.style.display='block'; anchorBtn.classList.add('active'); popup.dataset.field = fieldName;
+}
+
+function applyValueColumnFilterMSEB(){ const popup = document.getElementById('mseb-value-filter-popup'); if(!popup) return; const field = popup.dataset.field; if(field === 'remark'){ const q = (popup.querySelector('#mseb-value-filter-search').value||'').toLowerCase().trim(); if(q===''){ alert('Enter search text'); return; } document.querySelectorAll('#mseb-bill-body .data-row').forEach(r=>{ const ri = r.querySelector('.remark'); const v = ri? (ri.value||'').toLowerCase() : ''; if(v.includes(q)) r.classList.remove('hidden-by-date-col-filter'); else r.classList.add('hidden-by-date-col-filter'); }); popup.style.display='none'; return; } const checks = Array.from(popup.querySelectorAll('.mseb-value-filter-chk')).filter(c=>c.checked).map(c=>c.value); document.querySelectorAll('#mseb-bill-body .data-row').forEach(r=>{ let v = ''; if(field==='financial_year'){ const s = r.querySelector('.fy-select'); const c = r.querySelector('.fy-custom'); v = (s && s.value==='custom' && c)? c.value : (s? s.value : ''); } else if(field==='factory_status' || field==='status'){ const si = r.querySelector('.status-select'); v = si? si.value : ''; } v = (v===null||typeof v==='undefined')? '': String(v); const isBlankChecked = checks.includes('(blank)'); if((v==='' && !isBlankChecked) || (v!=='' && !checks.includes(v))) r.classList.add('hidden-by-date-col-filter'); else r.classList.remove('hidden-by-date-col-filter'); }); popup.style.display='none'; const activeBtn = document.querySelector('.col-filter-icon.active[data-val-btn]'); if(activeBtn) activeBtn.classList.add('active'); }
+
+function clearValueColumnFilterMSEB(){ document.querySelectorAll('#mseb-bill-body .data-row.hidden-by-date-col-filter').forEach(r=> r.classList.remove('hidden-by-date-col-filter')); const popup = document.getElementById('mseb-value-filter-popup'); if(popup) popup.style.display='none'; const activeBtn = document.querySelector('.col-filter-icon.active[data-val-btn]'); if(activeBtn) activeBtn.classList.remove('active'); }
+
+/* Per-column Date filter for MSEB */
+function createDateColumnFilterMSEB(){ let popup = document.getElementById('mseb-date-filter-popup'); if(popup) return popup; popup = document.createElement('div'); popup.id = 'mseb-date-filter-popup'; popup.className = 'col-filter-popup'; popup.innerHTML = `
+    <div class="row">
+      <label>Operator</label>
+      <select id="mseb-date-col-op">
+        <option value="equals">Equals</option>
+        <option value="before">Before</option>
+        <option value="after">After</option>
+        <option value="between">Between</option>
+      </select>
+    </div>
+    <div class="row" id="mseb-date-col-inputs">
+      <input type="date" id="mseb-date-col-val1" style="margin-right:6px;" />
+      <input type="date" id="mseb-date-col-val2" style="display:none;" />
+    </div>
+    <div style="text-align:right;margin-top:8px;">
+      <button id="mseb-date-col-clear" class="btn-muted">Clear</button>
+      <button id="mseb-date-col-apply" class="btn-primary">Apply</button>
+    </div>
+  `; document.body.appendChild(popup);
+  const op = popup.querySelector('#mseb-date-col-op'); const val1 = popup.querySelector('#mseb-date-col-val1'); const val2 = popup.querySelector('#mseb-date-col-val2');
+  op.onchange = ()=>{ if(op.value==='between'){ val2.style.display='inline-block'; } else { val2.style.display='none'; val2.value=''; } };
+  popup.querySelector('#mseb-date-col-clear').onclick = ()=>{ clearDateColumnFilterMSEB(); };
+  popup.querySelector('#mseb-date-col-apply').onclick = ()=>{ applyDateColumnFilterMSEB(); };
+  document.addEventListener('click', (e)=>{ const btn = document.getElementById('dateColFilterBtn-mseb'); if(!btn) return; const popped = document.getElementById('mseb-date-filter-popup'); if(!popped) return; if(popped.style.display==='none') return; if(btn.contains(e.target) || popped.contains(e.target)) return; popped.style.display='none'; btn.classList.remove('active'); });
+  return popup;
+}
+
+function openDateColumnFilterPopupMSEB(){ const btn = document.getElementById('dateColFilterBtn-mseb'); if(!btn) return; const popup = createDateColumnFilterMSEB(); const rect = btn.getBoundingClientRect(); popup.style.left = (rect.left + window.scrollX) + 'px'; popup.style.top = (rect.bottom + window.scrollY + 6) + 'px'; popup.style.display = 'block'; btn.classList.add('active'); }
+
+function applyDateColumnFilterMSEB(){ const popup = document.getElementById('mseb-date-filter-popup'); if(!popup) return; const op = popup.querySelector('#mseb-date-col-op').value; const v1 = popup.querySelector('#mseb-date-col-val1').value; const v2 = popup.querySelector('#mseb-date-col-val2').value; if(!v1){ alert('Please select a date'); return; } document.querySelectorAll('#mseb-bill-body .data-row').forEach(row=>{ const di = row.querySelector('.date-input'); const rowDate = di && di.value ? di.value : null; let keep = false; if(!rowDate) keep = false; else { if(op==='equals') keep = (rowDate === v1); else if(op==='before') keep = (rowDate < v1); else if(op==='after') keep = (rowDate > v1); else if(op==='between') { if(!v2){ keep = (rowDate === v1); } else keep = (rowDate >= v1 && rowDate <= v2); } } if(!keep) row.classList.add('hidden-by-date-col-filter'); else row.classList.remove('hidden-by-date-col-filter'); }); popup.style.display='none'; document.getElementById('dateColFilterBtn-mseb').classList.add('active'); }
+
+
+function clearDateColumnFilterMSEB(){ document.querySelectorAll('#mseb-bill-body .data-row.hidden-by-date-col-filter').forEach(r=> r.classList.remove('hidden-by-date-col-filter')); const popup = document.getElementById('mseb-date-filter-popup'); if(popup){ popup.querySelector('#mseb-date-col-val1').value=''; popup.querySelector('#mseb-date-col-val2').value=''; popup.style.display='none'; } const btn = document.getElementById('dateColFilterBtn-mseb'); if(btn) btn.classList.remove('active'); }
+//=================numeric and remark filter start===========
+/* ----------------- Numeric column filter (MSEB-scoped, DG-like) ----------------- */
+function createNumericColumnFilterMSEB(){ let popup = document.getElementById('mseb-numeric-filter-popup'); if(popup) return popup; popup = document.createElement('div'); popup.id='mseb-numeric-filter-popup'; popup.className='col-filter-popup'; popup.innerHTML = `
+    <div class="row"><strong id="mseb-numeric-filter-title">Numeric Filter</strong></div>
+    <div class="numeric-sort-row">
+      <button id="mseb-numeric-sort-asc" class="btn-ghost">Sort: Min→Max</button>
+      <button id="mseb-numeric-sort-desc" class="btn-ghost">Sort: Max→Min</button>
+    </div>
+    <div class="numeric-range-row">
+      <label style="min-width:60px;">In range:</label>
+      <input type="number" id="mseb-numeric-min" placeholder="Min" />
+      <span style="color:#666;">—</span>
+      <input type="number" id="mseb-numeric-max" placeholder="Max" />
+    </div>
+    <div style="text-align:right;margin-top:8px;padding:0 8px;"><button id="mseb-numeric-clear" class="btn-muted">Clear</button><button id="mseb-numeric-apply" class="btn-primary">Apply</button></div>
+  `; document.body.appendChild(popup);
+  popup.querySelector('#mseb-numeric-sort-asc').onclick = ()=>{ const btn = popup.querySelector('#mseb-numeric-sort-asc'); btn.classList.add('numeric-active'); sortNumericColumnMSEB(popup.dataset.field, true); setTimeout(()=>{ btn.classList.remove('numeric-active'); popup.style.display='none'; }, 260); };
+  popup.querySelector('#mseb-numeric-sort-desc').onclick = ()=>{ const btn = popup.querySelector('#mseb-numeric-sort-desc'); btn.classList.add('numeric-active'); sortNumericColumnMSEB(popup.dataset.field, false); setTimeout(()=>{ btn.classList.remove('numeric-active'); popup.style.display='none'; }, 260); };
+  popup.querySelector('#mseb-numeric-clear').onclick = ()=>{ clearNumericColumnFilterMSEB(); };
+  popup.querySelector('#mseb-numeric-apply').onclick = ()=>{ applyNumericColumnFilterMSEB(); };
+  document.addEventListener('click', (e)=>{ const activeBtn = document.querySelector('.col-filter-icon.active[data-col-btn]'); const p = document.getElementById('mseb-numeric-filter-popup'); if(!p) return; if(p.style.display==='none') return; if(activeBtn && (activeBtn.contains(e.target) || p.contains(e.target))) return; p.style.display='none'; if(activeBtn) activeBtn.classList.remove('active'); });
+  return popup;
+}
+
+function openNumericColumnFilterMSEB(anchorBtn, fieldName){ const popup = createNumericColumnFilterMSEB(); const rect = anchorBtn.getBoundingClientRect(); popup.style.left = (rect.left + window.scrollX) + 'px'; popup.style.top = (rect.bottom + window.scrollY + 6) + 'px'; popup.style.display='block'; popup.dataset.field = fieldName; anchorBtn.classList.add('active'); }
+
+function applyNumericColumnFilterMSEB(){ const popup = document.getElementById('mseb-numeric-filter-popup'); if(!popup) return; const field = popup.dataset.field; const min = popup.querySelector('#mseb-numeric-min').value; const max = popup.querySelector('#mseb-numeric-max').value; const minN = min===''?null:Number(min); const maxN = max===''?null:Number(max); document.querySelectorAll('#mseb-bill-body .data-row').forEach(r=>{ const inp = r.querySelector('.' + field); const v = inp? safeNumber(inp.value) : null; let keep=true; if(v===null) keep=false; else{ if(minN!==null && v<minN) keep=false; if(maxN!==null && v>maxN) keep=false; } if(!keep) r.classList.add('hidden-by-date-col-filter'); else r.classList.remove('hidden-by-date-col-filter'); }); popup.style.display='none'; }
+
+function clearNumericColumnFilterMSEB(){ document.querySelectorAll('#mseb-bill-body .data-row.hidden-by-date-col-filter').forEach(r=> r.classList.remove('hidden-by-date-col-filter')); const p = document.getElementById('mseb-numeric-filter-popup'); if(p) p.style.display='none'; const activeBtn = document.querySelector('.col-filter-icon.active[data-col-btn]'); if(activeBtn) activeBtn.classList.remove('active'); }
+
+function updateMSEBCostDirect(row) {
+  const perUnitCost = safeNumber(row.querySelector('.per_unit_cost').value);
+  const recordedKvah = safeNumber(row.querySelector('.recorded_kvah').value);
+  const costDirectEl = row.querySelector('.per_unit_mseb_cost_direct');
+  if (perUnitCost !== null && recordedKvah !== null) {
+    const result = perUnitCost * recordedKvah;
+    costDirectEl.value = result.toFixed(2);
+  } else {
+    costDirectEl.value = '';
+  }
+}
+
+function updateMSEBCostCumulative(row) {
+  const totalBill = safeNumber(row.querySelector('.total_bill').value);
+  const recordedKvah = safeNumber(row.querySelector('.recorded_kvah').value);
+  const costCumulativeEl = row.querySelector('.per_unit_mseb_cost_cumulative');
+  if (totalBill !== null && recordedKvah !== null && recordedKvah !== 0) {
+    const result = totalBill / recordedKvah;
+    costCumulativeEl.value = result.toFixed(2);
+  } else {
+    costCumulativeEl.value = '';
+  }
+}
+
+function updateLeviedDemandCharges(row) {
+  const demandChargesPerKva = safeNumber(row.querySelector('.demand_charges_per_kva').value);
+  const billedDemandKva = safeNumber(row.querySelector('.billed_demand_kva').value);
+  const maxDemandKva = safeNumber(row.querySelector('.max_demand_kva').value);
+  const leviedEl = row.querySelector('.levied_demand_charges');
+  if (demandChargesPerKva !== null && billedDemandKva !== null && maxDemandKva !== null) {
+    const maxDemand = Math.max(billedDemandKva, maxDemandKva);
+    const result = demandChargesPerKva * maxDemand;
+    leviedEl.value = result.toFixed(2);
+  } else {
+    leviedEl.value = '';
+  }
+}
+
+function updateBilledDemandKva(row) {
+  const contractDemandKva = safeNumber(row.querySelector('.contract_demand_kva').value);
+  const billedEl = row.querySelector('.billed_demand_kva');
+  if (contractDemandKva !== null) {
+    const result = contractDemandKva * 0.75;
+    billedEl.value = result.toFixed(2);
+  } else {
+    billedEl.value = '';
+  }
+}
+
+function updateExtraDemandChargesPaid(row) {
+  const demandChargesPerKva = safeNumber(row.querySelector('.demand_charges_per_kva').value);
+  const leviedDemandCharges = safeNumber(row.querySelector('.levied_demand_charges').value);
+  const maxDemandKva = safeNumber(row.querySelector('.max_demand_kva').value);
+  const extraEl = row.querySelector('.extra_demand_charges_paid');
+  if (demandChargesPerKva !== null && leviedDemandCharges !== null && maxDemandKva !== null) {
+    const deduction = demandChargesPerKva * maxDemandKva;
+    const result = leviedDemandCharges - deduction;
+    extraEl.value = result.toFixed(2);
+  } else {
+    extraEl.value = '';
+  }
+}
+</script>
+
+{% endblock content %}
